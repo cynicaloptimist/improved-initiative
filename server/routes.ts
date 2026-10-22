@@ -24,6 +24,7 @@ import { configureOpen5eContent } from "./configureOpen5eContent";
 import { configureAffiliateRoutes } from "./configureAffiliateRoutes";
 import { configureImportRoutes } from "./configureImportRoutes";
 import { getBaseUrlError } from "./getBaseUrlError";
+import { handleRequestBodyError } from "./handleRequestBodyError";
 
 const baseUrl = process.env.BASE_URL || "";
 const patreonClientId = process.env.PATREON_CLIENT_ID || "PATREON_CLIENT_ID";
@@ -105,6 +106,7 @@ export default async function (
     })
   );
   app.use(express.urlencoded({ extended: false }));
+  app.use(handleRequestBodyError);
 
   configureMetricsRoutes(app);
 
