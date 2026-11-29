@@ -4,6 +4,7 @@ import * as express from "express";
 import * as _ from "lodash";
 
 import { ListingMeta } from "../common/Listable";
+import { Condition } from "../common/Condition";
 import { Req, Res } from "./routes";
 import { normalizeChallengeRating } from "../common/Toolbox";
 
@@ -12,6 +13,19 @@ const open5eApiUrl = process.env.OPEN5E_API_URL ?? "https://api.open5e.com";
 export async function configureOpen5eContent(
   app: express.Application
 ): Promise<void> {
+  app.get("/open5e-conditions/", async (req: Req, res: Res) => {
+    if (process.env.SKIP_OPEN5E_API) {
+      return res.sendStatus(503);
+    }
+
+    try {
+      return res.json(await loadOpen5eConditions());
+    } catch (error) {
+      console.warn("Could not load Open5e conditions:", error.message);
+      return res.sendStatus(502);
+    }
+  });
+
   if (process.env.SKIP_OPEN5E_API) {
     console.log("Skipping Open5e API requests due to environment setting.");
     app.get("/open5e/", (req: Req, res: Res) => {
@@ -72,6 +86,56 @@ export async function configureOpen5eContent(
       res.json(spellListingsBySource[sourceSlug].listings);
     });
   }
+}
+
+type Open5eCondition = {
+  key: string;
+  name: string;
+  descriptions: { document: string; desc: string }[];
+};
+
+async function loadOpen5eConditions(): Promise<Condition[]> {
+  const conditions: Condition[] = [];
+  const url = new URL(`${open5eApiUrl}/v2/conditions/`);
+  url.searchParams.set("limit", "100");
+
+  let received = 0;
+  for (let page = 1; ; page++) {
+    url.searchParams.set("page", page.toString());
+    const { data } = await axios.get<{
+      count: number;
+      results: Open5eCondition[];
+      next: string | null;
+    }>(url.toString(), { timeout: 5000 });
+
+    for (const condition of data.results) {
+      const description = condition.descriptions.find(
+        entry => entry.document === "srd-2024"
+      )?.desc;
+      if (description?.trim()) {
+        conditions.push({
+          ...Condition.Default(),
+          Id: `reference-condition-${condition.key}`,
+          Name: condition.name,
+          Description: description,
+          Source: "Open5e · SRD 5.2"
+        });
+      }
+    }
+
+    if (!data.next) {
+      break;
+    }
+    received += data.results.length;
+    if (!data.results.length || received >= data.count) {
+      throw new Error("Invalid Open5e conditions pagination");
+    }
+  }
+
+  if (!conditions.length) {
+    throw new Error("Open5e returned no SRD 5.2 condition descriptions");
+  }
+  return conditions;
 }
 
 type ListingsWithSourceTitle = {
