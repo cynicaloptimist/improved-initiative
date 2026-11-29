@@ -13,11 +13,13 @@ export namespace Store {
   export const PersistentCharacters = "PersistentCharacters";
   export const StatBlocks = "Creatures";
   export const Spells = "Spells";
+  export const Conditions = "Conditions";
   export const SavedEncounters = "SavedEncounters";
 
   export const SupportedLists = [
     StatBlocks,
     Spells,
+    Conditions,
     PersistentCharacters,
     SavedEncounters
   ];
@@ -104,7 +106,8 @@ export namespace Store {
           importList(StatBlocks, importedStorage),
           importList(PersistentCharacters, importedStorage),
           importList(SavedEncounters, importedStorage),
-          importList(Spells, importedStorage)
+          importList(Spells, importedStorage),
+          importList(Conditions, importedStorage)
         ]);
 
         done();

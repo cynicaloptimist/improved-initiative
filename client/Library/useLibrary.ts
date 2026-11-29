@@ -42,6 +42,7 @@ export function useLibrary<T extends Listable>(
     accountDelete: (listableId: string) => any;
     getSearchHint: (listable: T) => string;
     getFilterDimensions: (listable: T) => FilterDimensions;
+    editById?: boolean;
     signalLoadComplete?: (string: "account" | "localAsync") => void;
   }
 ): Library<T> {
@@ -49,11 +50,19 @@ export function useLibrary<T extends Listable>(
   const [listings, setListings] = React.useState<Listing<T>[]>([]);
 
   const addListing = React.useCallback(
-    newListing =>
+    (newListing: Listing<T>) =>
       setListings(currentListings => {
+        if (callbacks.editById && newListing.Origin === "localAsync") {
+          return [
+            ...currentListings.filter(
+              listing => listing.Meta().Id !== newListing.Meta().Id
+            ),
+            newListing
+          ];
+        }
         return [...currentListings, newListing];
       }),
-    [setListings]
+    [setListings, callbacks.editById]
   );
 
   const saveListing = useSaveListing<T>(
@@ -144,6 +153,14 @@ export function useLibrary<T extends Listable>(
 
   const SaveEditedListing = React.useCallback(
     async (listing: Listing<T>, newListable: T) => {
+      if (callbacks.editById) {
+        const updated = { ...newListable, Id: listing.Meta().Id };
+        return saveListing(
+          new Listing<T>(makeListing(updated), "localAsync"),
+          updated
+        );
+      }
+
       const listingsToOverwrite = listings.filter(
         l =>
           l.Meta().Id == listing.Meta().Id ||
@@ -165,7 +182,7 @@ export function useLibrary<T extends Listable>(
 
       return await saveListing(listing, newListable);
     },
-    [listings, DeleteListing, saveListing]
+    [listings, DeleteListing, saveListing, makeListing, callbacks.editById]
   );
 
   const GetOrCreateListingById = React.useCallback(
@@ -271,6 +288,7 @@ function useSaveListing<T extends Listable>(
     accountDelete: (listableId: string) => any;
     getSearchHint: (listable: T) => string;
     getFilterDimensions: (listable: T) => FilterDimensions;
+    editById?: boolean;
     loadingFinished?: (storeName: string, count: number) => void;
   }
 ) {
@@ -279,10 +297,15 @@ function useSaveListing<T extends Listable>(
       newListable.LastUpdateMs = moment.now();
       listing.Meta().Id = newListable.Id;
 
-      addListing(listing);
+      if (!callbacks.editById) {
+        addListing(listing);
+      }
 
       await Store.Save<T>(storeName, newListable.Id, newListable);
       listing.SetValue(newListable);
+      if (callbacks.editById) {
+        addListing(listing);
+      }
 
       const saveResult = await callbacks.accountSave(newListable);
       if (!saveResult || listing.Origin === "account") {
@@ -310,7 +333,8 @@ function useSaveListing<T extends Listable>(
       storeName,
       accountRoute,
       callbacks.getSearchHint,
-      callbacks.getFilterDimensions
+      callbacks.getFilterDimensions,
+      callbacks.editById
     ]
   );
 }

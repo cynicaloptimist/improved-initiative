@@ -4,6 +4,7 @@ import axios from "axios";
 import * as _ from "lodash";
 
 import { Spell } from "../../common/Spell";
+import { Condition } from "../../common/Condition";
 import { StatBlock } from "../../common/StatBlock";
 import { Account } from "../Account/Account";
 import { AccountClient } from "../Account/AccountClient";
@@ -17,6 +18,8 @@ import {
   ImportOpen5eV2StatBlock
 } from "../Importers/Open5eImporter";
 import { Settings } from "../../common/Settings";
+import { Listing } from "./Listing";
+import { LoadReferenceConditions } from "./LoadReferenceConditions";
 
 export type UpdatePersistentCharacter = (
   persistentCharacterId: string,
@@ -61,6 +64,7 @@ export interface Libraries {
   StatBlocks: Library<StatBlock>;
   Encounters: Library<SavedEncounter>;
   Spells: Library<Spell>;
+  Conditions: Library<Condition>;
 }
 
 function dummyLibrary<T extends Listable>(): Library<T> {
@@ -79,7 +83,8 @@ export const LibrariesContext = React.createContext<Libraries>({
   StatBlocks: dummyLibrary(),
   Encounters: dummyLibrary(),
   PersistentCharacters: dummyLibrary(),
-  Spells: dummyLibrary()
+  Spells: dummyLibrary(),
+  Conditions: dummyLibrary()
 });
 
 export function useLibraries(
@@ -137,11 +142,40 @@ export function useLibraries(
     getSearchHint: Spell.GetSearchHint
   });
 
+  const customConditions = useLibrary(Store.Conditions, "conditions", {
+    createEmptyListing: Condition.Default,
+    accountSave: accountClient.SaveCondition,
+    accountDelete: accountClient.DeleteCondition,
+    getFilterDimensions: Condition.GetFilterDimensions,
+    getSearchHint: Condition.GetSearchHint,
+    editById: true
+  });
+  const [referenceConditions, setReferenceConditions] = React.useState<
+    Listing<Condition>[]
+  >([]);
+
   const libraries: Libraries = {
     StatBlocks,
     PersistentCharacters,
     Encounters,
-    Spells
+    Spells,
+    Conditions: {
+      ...customConditions,
+      GetAllListings: () => [
+        ...referenceConditions,
+        ..._.uniqBy(
+          _.orderBy(
+            customConditions.GetAllListings(),
+            [
+              listing => listing.Meta().LastUpdateMs,
+              listing => listing.Origin === "account"
+            ],
+            ["desc", "desc"]
+          ),
+          listing => listing.Meta().Id
+        )
+      ]
+    }
   };
 
   React.useEffect(() => {
@@ -154,6 +188,18 @@ export function useLibraries(
       libraries,
       signalLoadComplete
     );
+  }, []);
+
+  React.useEffect(() => {
+    let active = true;
+    LoadReferenceConditions().then(conditions => {
+      if (active) {
+        setReferenceConditions(conditions);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return libraries;
@@ -267,6 +313,9 @@ const handleAccountSync = (
 
   if (account.spells) {
     libraries.Spells.AddListings(account.spells, "account");
+  }
+  if (account.conditions) {
+    libraries.Conditions.AddListings(account.conditions, "account");
   }
 
   if (account.encounters) {
