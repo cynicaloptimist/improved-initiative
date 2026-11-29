@@ -18,6 +18,9 @@ export function ActiveLibrary(
   if (libraryType === "Spells") {
     return libraries.Spells;
   }
+  if (libraryType === "Conditions") {
+    return libraries.Conditions;
+  }
 
   return null;
 }

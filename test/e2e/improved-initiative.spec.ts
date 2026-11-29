@@ -169,6 +169,54 @@ test("autosave restores encounter state after Tracker reloads", async ({
   await expect(activeTrackerCombatant(page)).toHaveText(activeName);
 });
 
+test("Conditions fall back to bundled definitions and manage custom entries", async ({
+  page
+}) => {
+  await page.route("**/open5e-conditions/", route =>
+    route.fulfill({ status: 502 })
+  );
+  await openTracker(page);
+  await openConditions(page);
+  const library = page.locator(".libraries");
+  await library.getByText("Prone", { exact: true }).click();
+  const details = page.locator(".p-condition-reference");
+  await expect(details).toContainText("Bundled rules");
+  await details
+    .locator("..")
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
+
+  await library.getByRole("button", { name: "Manage Conditions" }).click();
+  const manager = page.locator(".c-library-manager");
+  await manager.getByRole("button", { name: "New Condition" }).click();
+  await manager.getByLabel("Name", { exact: true }).fill("Dazed");
+  await manager.getByLabel("Description").fill("A custom condition.");
+  await manager.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(manager.getByText("Dazed", { exact: true })).toBeVisible();
+  await page.reload();
+  await trackerReady(page);
+  await openConditions(page);
+  await library.getByRole("button", { name: "Manage Conditions" }).click();
+  await manager.getByText("Dazed", { exact: true }).click();
+  await expect(manager.getByText("A custom condition.")).toBeVisible();
+  await manager.getByRole("button", { name: /Edit$/ }).click();
+  await manager.getByLabel("Name", { exact: true }).fill("Rattled");
+  await manager.getByRole("button", { name: "Save", exact: true }).click();
+  const row = manager.locator(".c-listing").filter({ hasText: "Rattled" });
+  await row.getByText("Rattled", { exact: true }).click();
+  await manager.getByRole("button", { name: /Delete$/ }).click();
+  await manager.getByRole("button", { name: /Delete All$/ }).click();
+  await expect(row).toHaveCount(0);
+});
+
+async function openConditions(page: Page) {
+  const library = page.locator(".libraries");
+  await library.getByRole("button", { name: "Reference", exact: true }).click();
+  await library
+    .getByRole("button", { name: "Conditions", exact: true })
+    .click();
+}
+
 async function blockExternalRequests(context: BrowserContext) {
   await context.route(
     url => url.protocol.startsWith("http") && url.origin !== baseURL,

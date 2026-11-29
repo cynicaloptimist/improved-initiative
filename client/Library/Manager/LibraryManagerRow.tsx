@@ -8,6 +8,7 @@ import { ListingSelectionContext } from "./ListingSelectionContext";
 
 export function LibraryManagerRow(props: {
   listing: Listing<any>;
+  editAsCopy?: boolean;
   setEditorTarget: (item: Listing<any>) => void;
 }): JSX.Element {
   const listingMeta = useSubscription(props.listing.Meta);
@@ -48,7 +49,8 @@ export function LibraryManagerRow(props: {
       />
       <ListingButton
         buttonClass="edit"
-        faClass="edit"
+        faClass={props.editAsCopy ? "copy" : "edit"}
+        title={props.editAsCopy ? "Copy Condition" : undefined}
         onClick={async e => {
           e.stopPropagation();
           props.setEditorTarget(props.listing);

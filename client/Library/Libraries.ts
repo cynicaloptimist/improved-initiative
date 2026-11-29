@@ -30,14 +30,16 @@ export const LibraryFriendlyNames = {
   StatBlocks: "Creatures",
   PersistentCharacters: "Characters",
   Encounters: "Encounters",
-  Spells: "Spells"
+  Spells: "Spells",
+  Conditions: "Conditions"
 };
 
 export const LibraryStoreNames: Record<LibraryType, string> = {
   StatBlocks: Store.StatBlocks,
   PersistentCharacters: Store.PersistentCharacters,
   Encounters: Store.SavedEncounters,
-  Spells: Store.Spells
+  Spells: Store.Spells,
+  Conditions: Store.Conditions
 };
 
 export type LibraryType = keyof typeof LibraryFriendlyNames;
@@ -54,6 +56,9 @@ export function GetDefaultForLibrary(libraryType: LibraryType): Listable {
   }
   if (libraryType === "Spells") {
     return Spell.Default();
+  }
+  if (libraryType === "Conditions") {
+    return Condition.Default();
   }
 
   return null;

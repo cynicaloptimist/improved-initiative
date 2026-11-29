@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useState } from "react";
 import { Listable } from "../../../common/Listable";
+import { Condition } from "../../../common/Condition";
 import { PersistentCharacter } from "../../../common/PersistentCharacter";
 import { SavedEncounter } from "../../../common/SavedEncounter";
 import { Spell } from "../../../common/Spell";
@@ -8,6 +9,7 @@ import { StatBlock } from "../../../common/StatBlock";
 import { SavedEncounterEditor } from "../../StatBlockEditor/SavedEncounterEditor";
 import { SpellEditor } from "../../StatBlockEditor/SpellEditor";
 import { StatBlockEditor } from "../../StatBlockEditor/StatBlockEditor";
+import { ConditionEditor } from "../Components/ConditionEditor";
 import { GetDefaultForLibrary, LibraryType } from "../Libraries";
 import { Listing } from "../Listing";
 import { LibraryManagerProps } from "./LibraryManager";
@@ -40,6 +42,27 @@ export function EditorView(props: EditorViewProps) {
 
   if (editorType === "Spells") {
     return RenderSpellEditor(editorTarget, loadedTarget, props);
+  }
+  if (editorType === "Conditions") {
+    const condition = loadedTarget as Condition;
+    const isReference = editorTarget.Origin === "server";
+    return (
+      <ConditionEditor
+        condition={
+          isReference
+            ? {
+                ...Condition.Default(),
+                Name: `${condition.Name} (Copy)`,
+                Description: condition.Description
+              }
+            : condition
+        }
+        title={isReference ? "Copy Condition" : "Edit Condition"}
+        library={props.libraries.Conditions}
+        listing={isReference ? undefined : (editorTarget as Listing<Condition>)}
+        onClose={props.closeEditor}
+      />
+    );
   }
 
   if (editorType === "Encounters") {

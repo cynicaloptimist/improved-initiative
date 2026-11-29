@@ -35,6 +35,11 @@ export function SelectedItemsManager(props: {
   const preloadedContentSelected = selection.selected.some(
     l => l.Origin === "open5e" || l.Origin === "open5e-additional"
   );
+  const referenceConditionSelected =
+    props.activeTab === "Conditions" &&
+    selection.selected.some(listing => listing.Origin === "server");
+  const readOnlySelected =
+    preloadedContentSelected || referenceConditionSelected;
 
   return (
     <div>
@@ -45,8 +50,8 @@ export function SelectedItemsManager(props: {
           </h2>
           {selection.selected.length === 1 && (
             <Button
-              text="Edit"
-              fontAwesomeIcon="edit"
+              text={referenceConditionSelected ? "Copy" : "Edit"}
+              fontAwesomeIcon={referenceConditionSelected ? "copy" : "edit"}
               onClick={() => props.editListing(selection.selected[0])}
             />
           )}
@@ -56,11 +61,9 @@ export function SelectedItemsManager(props: {
             onClick={() =>
               setPromptTypeAndTargets(["move", selection.selected])
             }
-            disabled={preloadedContentSelected}
+            disabled={readOnlySelected}
             tooltip={
-              preloadedContentSelected
-                ? "Cannot move preloaded content."
-                : undefined
+              readOnlySelected ? "Cannot move preloaded content." : undefined
             }
           />
           <Button
@@ -69,9 +72,11 @@ export function SelectedItemsManager(props: {
             onClick={() =>
               setPromptTypeAndTargets(["delete", selection.selected])
             }
-            disabled={preloadedContentSelected}
+            disabled={readOnlySelected}
             tooltip={
-              preloadedContentSelected
+              referenceConditionSelected
+                ? "Cannot delete reference conditions."
+                : preloadedContentSelected
                 ? "Cannot delete preloaded content. You can disable loading this content in the Content tab on the Settings pane."
                 : undefined
             }

@@ -2,6 +2,7 @@ import * as ko from "knockout";
 import * as _ from "lodash";
 
 import { CombatantState } from "../../common/CombatantState";
+import { Condition } from "../../common/Condition";
 import { EncounterState } from "../../common/EncounterState";
 import { PersistentCharacter } from "../../common/PersistentCharacter";
 import { Spell } from "../../common/Spell";
@@ -20,6 +21,7 @@ import { MoveEncounterPrompt } from "../Prompts/MoveEncounterPrompt";
 import { SaveEncounterPrompt } from "../Prompts/SaveEncounterPrompt";
 import { SpellPrompt } from "../Prompts/SpellPrompt";
 import { ConditionReferencePrompt } from "../Prompts/ConditionReferencePrompt";
+import { ConditionListingPrompt } from "../Prompts/ConditionListingPrompt";
 import { SavedEncounter } from "../../common/SavedEncounter";
 import { now } from "moment";
 import { Library } from "../Library/useLibrary";
@@ -467,6 +469,13 @@ export class LibrariesCommander {
           "Unexpected error during renaming a folder. Please try again."
       };
     }
+  };
+
+  public ReferenceConditionListing = (listing: Listing<Condition>): boolean => {
+    this.tracker.PromptQueue.Add(
+      ConditionListingPrompt(listing)
+    );
+    return true;
   };
 
   public ReferenceCondition = (conditionName: string): void => {

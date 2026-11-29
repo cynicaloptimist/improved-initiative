@@ -2,10 +2,11 @@ import * as React from "react";
 import { LibrariesCommander } from "../../Commands/LibrariesCommander";
 import { Button } from "../../Components/Button";
 import { Info } from "../../Components/Info";
-import { Tabs } from "../../Components/Tabs";
 import { env } from "../../Environment";
 import { NotifyTutorialOfAction } from "../../Tutorial/NotifyTutorialOfAction";
-import { LibraryFriendlyNames, LibraryType, Libraries } from "../Libraries";
+import { LibraryType, Libraries } from "../Libraries";
+import { LibraryTabs } from "../Components/LibraryTabs";
+import { ConditionLibraryReferencePane } from "./ConditionLibraryReferencePane";
 import { EncounterLibraryReferencePane } from "./EncounterLibraryReferencePane";
 import { PersistentCharacterLibraryReferencePane } from "./PersistentCharacterLibraryReferencePane";
 import { SpellLibraryReferencePane } from "./SpellLibraryReferencePane";
@@ -64,6 +65,12 @@ export class LibraryReferencePanes extends React.Component<
           librariesCommander={this.props.librariesCommander}
           library={this.props.libraries.Spells}
         />
+      ),
+      Conditions: (
+        <ConditionLibraryReferencePane
+          librariesCommander={this.props.librariesCommander}
+          library={this.props.libraries.Conditions}
+        />
       )
     };
 
@@ -90,10 +97,9 @@ export class LibraryReferencePanes extends React.Component<
             tooltip="Close Library Reference Pane"
           />
         </div>
-        <Tabs
-          optionNamesById={LibraryFriendlyNames}
+        <LibraryTabs
           onChoose={this.selectLibrary}
-          selected={this.state.selectedLibrary}
+          activeTab={this.state.selectedLibrary}
         />
         {selectedLibrary}
       </div>
@@ -106,7 +112,8 @@ function LibraryHeader(props: { selectedLibrary: LibraryType }) {
     StatBlocks: "Add Combatants",
     PersistentCharacters: "Add Combatants",
     Encounters: "Load Encounters",
-    Spells: "Reference Spells"
+    Spells: "Reference Spells",
+    Conditions: "Reference Conditions"
   };
 
   const libraryInfos: Record<LibraryType, string | null> = {
@@ -116,7 +123,8 @@ function LibraryHeader(props: { selectedLibrary: LibraryType }) {
       "Each Character can each only be added to an Encounter once, and they will be persistent across different Encounters.",
     Encounters:
       "Loading an Encounter adds all of the Combatants saved in it. Characters who are already present are not duplicated.",
-    Spells: null
+    Spells: null,
+    Conditions: null
   };
 
   const hasAccountSync = env.HasStorage;

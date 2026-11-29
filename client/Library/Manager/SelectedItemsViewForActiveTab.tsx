@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Condition } from "../../../common/Condition";
 import { PersistentCharacter } from "../../../common/PersistentCharacter";
 import { SavedEncounter } from "../../../common/SavedEncounter";
 import { Spell } from "../../../common/Spell";
@@ -7,6 +8,7 @@ import { StatBlockComponent } from "../../Components/StatBlock";
 import { TextEnricherContext } from "../../TextEnricher/TextEnricher";
 import { DifficultyCalculator } from "../../Widgets/DifficultyCalculator";
 import { SpellDetails } from "../Components/SpellDetails";
+import { ConditionDetails } from "../Components/ConditionDetails";
 import { GetDefaultForLibrary, LibraryType } from "../Libraries";
 import { Listing } from "../Listing";
 import { SelectedItemsView } from "./SelectedItemsView";
@@ -87,6 +89,16 @@ export function SelectedItemsViewForActiveTab({
         renderListing={(listing: Spell) => {
           return <SpellDetails Spell={listing} />;
         }}
+      />
+    );
+  }
+  if (activeTab === "Conditions") {
+    return (
+      <SelectedItemsView
+        {...partialViewProps}
+        renderListing={(condition: Condition) => (
+          <ConditionDetails condition={condition} />
+        )}
       />
     );
   }
