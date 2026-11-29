@@ -25,8 +25,13 @@ export default async function (
       url: process.env.REDIS_URL,
       socket: { tls: true, rejectUnauthorized: false }
     });
-    pubClient.on("error", err => console.warn("Socket IO Redis Client:", err));
+    pubClient.on("error", err =>
+      console.warn("Socket IO Redis Publisher:", err)
+    );
     const subClient = pubClient.duplicate();
+    subClient.on("error", err =>
+      console.warn("Socket IO Redis Subscriber:", err)
+    );
     await pubClient.connect();
     await subClient.connect();
     const adapter = createAdapter(pubClient, subClient);
