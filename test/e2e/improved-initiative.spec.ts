@@ -215,6 +215,16 @@ test("Conditions fall back to bundled definitions and manage custom entries", as
   await openTracker(page);
   await openConditions(page);
   const library = page.locator(".libraries");
+  const proneRow = library.locator(".c-listing").filter({
+    has: page.getByText("Prone", { exact: true })
+  });
+  await proneRow.locator(".c-listing-preview").hover({ force: true });
+  const preview = library.locator(".c-overlay .c-reference-entry-details");
+  await expect(preview).toContainText("Restricted Movement");
+  await expect
+    .poll(async () => (await preview.boundingBox())?.width ?? Infinity)
+    .toBeLessThanOrEqual(300);
+  await library.getByPlaceholder("Filter...").hover();
   await library.getByText("Prone", { exact: true }).click();
   const details = page.locator(".p-condition-reference");
   await expect(details).toContainText("Bundled rules");
@@ -286,7 +296,11 @@ test("Glossary finds reference rules by alias and saves custom entries", async (
           Version: "test",
           Name: "The Order of Combat",
           Path: "",
-          Description: "Combat takes place in rounds.",
+          Description: [
+            "Combat takes place in rounds, and each combatant takes a turn during each round.",
+            ...Array.from({ length: 30 }, (_, index) => `Round ${index + 1}`),
+            "End of the combat reference."
+          ].join("\n\n"),
           Source: "Open5e · SRD 5.2 (2024)",
           SearchAliases: "Initiative Surprise"
         },
@@ -323,6 +337,24 @@ test("Glossary finds reference rules by alias and saves custom entries", async (
   const filter = library.getByPlaceholder("Filter...");
   await filter.fill("initiative");
   await expect(library.getByText("Ready", { exact: true })).toHaveCount(0);
+  const combatRule = library.locator(".c-listing").filter({
+    has: page.getByText("The Order of Combat", { exact: true })
+  });
+  await combatRule.locator(".c-listing-preview").hover({ force: true });
+  const preview = library.locator(".c-overlay .c-reference-entry-details");
+  const lastParagraph = preview.getByText("End of the combat reference.", {
+    exact: true
+  });
+  await expect(lastParagraph).toBeAttached();
+  await expect
+    .poll(async () => (await preview.boundingBox())?.width ?? Infinity)
+    .toBeLessThanOrEqual(300);
+  await expect(lastParagraph).not.toBeInViewport();
+  await preview.hover();
+  await page.mouse.wheel(0, 1000);
+  await expect(lastParagraph).toBeInViewport();
+  await filter.hover();
+  await expect(preview).toBeHidden();
   await library.getByText("The Order of Combat", { exact: true }).click();
   const prompt = page.locator(".p-glossary-reference");
   await expect(prompt).toContainText("SRD 5.2 (2024)");
