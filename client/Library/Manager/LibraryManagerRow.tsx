@@ -2,13 +2,15 @@ import Tippy from "@tippyjs/react";
 import * as React from "react";
 import { useSubscription } from "../../Combatant/linkComponentToObservables";
 import { ListingButton } from "../Components/ListingButton";
+import { LibraryType } from "../Libraries";
 import { Listing, ListingOrigin } from "../Listing";
+import { GetListingManagementPolicy } from "../ListingManagementPolicy";
 import { Selection } from "./useSelection";
 import { ListingSelectionContext } from "./ListingSelectionContext";
 
 export function LibraryManagerRow(props: {
   listing: Listing<any>;
-  editAsCopy?: boolean;
+  libraryType: LibraryType;
   setEditorTarget: (item: Listing<any>) => void;
 }): JSX.Element {
   const listingMeta = useSubscription(props.listing.Meta);
@@ -16,6 +18,10 @@ export function LibraryManagerRow(props: {
     ListingSelectionContext
   );
   const isSelected = selection.selected.includes(props.listing);
+  const policy = GetListingManagementPolicy(
+    props.libraryType,
+    props.listing.Origin
+  );
   return (
     <li className={"c-listing" + (isSelected ? " c-listing--selected" : "")}>
       <ListingButton
@@ -49,8 +55,8 @@ export function LibraryManagerRow(props: {
       />
       <ListingButton
         buttonClass="edit"
-        faClass={props.editAsCopy ? "copy" : "edit"}
-        title={props.editAsCopy ? "Copy Condition" : undefined}
+        faClass={policy.edit}
+        title={policy.copyTitle}
         onClick={async e => {
           e.stopPropagation();
           props.setEditorTarget(props.listing);

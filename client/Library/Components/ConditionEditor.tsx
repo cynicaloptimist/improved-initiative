@@ -2,14 +2,14 @@ import * as React from "react";
 import { Field, Form, Formik } from "formik";
 import { Condition } from "../../../common/Condition";
 import { Button } from "../../Components/Button";
-import { Listing } from "../Listing";
+import { GetListingManagementPolicy } from "../ListingManagementPolicy";
 import { Library } from "../useLibrary";
 
 export function ConditionEditor(props: {
   condition: Condition;
   title: string;
   library: Library<Condition>;
-  listing?: Listing<Condition>;
+  onSave: (condition: Condition) => Promise<unknown>;
   onClose: () => void;
 }): JSX.Element {
   return (
@@ -28,7 +28,8 @@ export function ConditionEditor(props: {
         const duplicate = props.library.GetAllListings().some(listing => {
           const meta = listing.Meta();
           return (
-            listing.Origin !== "server" &&
+            GetListingManagementPolicy("Conditions", listing.Origin).edit ===
+              "edit" &&
             meta.Id !== condition.Id &&
             meta.Name.toLowerCase() === condition.Name.toLowerCase() &&
             meta.Path.toLowerCase() === condition.Path.toLowerCase()
@@ -41,11 +42,7 @@ export function ConditionEditor(props: {
           return;
         }
         try {
-          if (props.listing) {
-            await props.library.SaveEditedListing(props.listing, condition);
-          } else {
-            await props.library.SaveNewListing(condition);
-          }
+          await props.onSave(condition);
           props.onClose();
         } catch {
           setStatus("Could not save condition. Try again.");

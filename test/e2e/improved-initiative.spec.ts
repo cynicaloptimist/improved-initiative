@@ -225,6 +225,26 @@ test("Conditions fall back to bundled definitions and manage custom entries", as
 
   await library.getByRole("button", { name: "Manage Conditions" }).click();
   const manager = page.locator(".c-library-manager");
+  const referenceProne = manager.locator(".c-listing").filter({
+    has: page.getByText("Prone", { exact: true })
+  });
+  await referenceProne.getByText("Prone", { exact: true }).click();
+  await expect(manager.getByRole("button", { name: /Move$/ })).toHaveClass(
+    /c-button--disabled/
+  );
+  await expect(manager.getByRole("button", { name: /Delete$/ })).toHaveClass(
+    /c-button--disabled/
+  );
+  await manager.getByRole("button", { name: /Copy$/ }).click();
+  await expect(manager.getByLabel("Name", { exact: true })).toHaveValue(
+    "Prone (Copy)"
+  );
+  await manager.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(referenceProne).toBeVisible();
+  await expect(
+    manager.getByText("Prone (Copy)", { exact: true })
+  ).toBeVisible();
+
   await manager.getByRole("button", { name: "New Condition" }).click();
   await manager.getByLabel("Name", { exact: true }).fill("Dazed");
   await manager.getByLabel("Description").fill("A custom condition.");

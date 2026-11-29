@@ -19,6 +19,7 @@ import { Selection } from "./useSelection";
 import { Library } from "../useLibrary";
 import { Store } from "../../Utility/Store";
 import { ListingSelectionContext } from "./ListingSelectionContext";
+import { GetListingManagementPolicy } from "../ListingManagementPolicy";
 
 type PromptTypeAndTargets = ["move" | "delete", Listing<Listable>[]] | null;
 
@@ -32,14 +33,15 @@ export function SelectedItemsManager(props: {
 
   const selection = React.useContext(ListingSelectionContext);
 
-  const preloadedContentSelected = selection.selected.some(
-    l => l.Origin === "open5e" || l.Origin === "open5e-additional"
+  const policies = selection.selected.map(listing =>
+    GetListingManagementPolicy(props.activeTab, listing.Origin)
   );
-  const referenceConditionSelected =
-    props.activeTab === "Conditions" &&
-    selection.selected.some(listing => listing.Origin === "server");
-  const readOnlySelected =
-    preloadedContentSelected || referenceConditionSelected;
+  const editPolicy = policies[0];
+  const moveDisabledReason = policies.find(policy => policy.moveDisabledReason)
+    ?.moveDisabledReason;
+  const deleteDisabledReason = policies.find(
+    policy => policy.deleteDisabledReason
+  )?.deleteDisabledReason;
 
   return (
     <div>
@@ -50,8 +52,8 @@ export function SelectedItemsManager(props: {
           </h2>
           {selection.selected.length === 1 && (
             <Button
-              text={referenceConditionSelected ? "Copy" : "Edit"}
-              fontAwesomeIcon={referenceConditionSelected ? "copy" : "edit"}
+              text={editPolicy.edit === "copy" ? "Copy" : "Edit"}
+              fontAwesomeIcon={editPolicy.edit}
               onClick={() => props.editListing(selection.selected[0])}
             />
           )}
@@ -61,10 +63,8 @@ export function SelectedItemsManager(props: {
             onClick={() =>
               setPromptTypeAndTargets(["move", selection.selected])
             }
-            disabled={readOnlySelected}
-            tooltip={
-              readOnlySelected ? "Cannot move preloaded content." : undefined
-            }
+            disabled={!!moveDisabledReason}
+            tooltip={moveDisabledReason}
           />
           <Button
             text="Delete"
@@ -72,14 +72,8 @@ export function SelectedItemsManager(props: {
             onClick={() =>
               setPromptTypeAndTargets(["delete", selection.selected])
             }
-            disabled={readOnlySelected}
-            tooltip={
-              referenceConditionSelected
-                ? "Cannot delete reference conditions."
-                : preloadedContentSelected
-                ? "Cannot delete preloaded content. You can disable loading this content in the Content tab on the Settings pane."
-                : undefined
-            }
+            disabled={!!deleteDisabledReason}
+            tooltip={deleteDisabledReason}
           />
           <Button
             text="Export"

@@ -127,6 +127,7 @@ export function LibraryManager(props: LibraryManagerProps): JSX.Element {
               condition={newCondition}
               title="New Condition"
               library={props.libraries.Conditions}
+              onSave={props.libraries.Conditions.SaveNewListing}
               onClose={() => setNewCondition(null)}
             />
           )}
@@ -162,9 +163,7 @@ function LibraryManagerListings(props: {
       <LibraryManagerRow
         key={listing.Meta().Id}
         listing={listing}
-        editAsCopy={
-          props.activeTab === "Conditions" && listing.Origin === "server"
-        }
+        libraryType={props.activeTab}
         setEditorTarget={props.setEditorTarget}
       />
     ),
