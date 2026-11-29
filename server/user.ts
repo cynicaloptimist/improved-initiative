@@ -13,6 +13,7 @@ export interface User {
   playercharacters?: { [id: string]: any };
   spells: { [id: string]: any };
   conditions?: { [id: string]: any };
+  glossary?: { [id: string]: any };
   encounters: { [id: string]: any };
   persistentcharacters?: { [id: string]: any };
 }

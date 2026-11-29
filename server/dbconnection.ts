@@ -5,7 +5,7 @@ import { Listable, ListingMeta } from "../common/Listable";
 import { PersistentCharacter } from "../common/PersistentCharacter";
 import { SavedEncounter } from "../common/SavedEncounter";
 import { Spell } from "../common/Spell";
-import { Condition } from "../common/Condition";
+import { ReferenceEntry } from "../common/ReferenceEntry";
 import { StatBlock } from "../common/StatBlock";
 import { AccountStatus, PendingPatreonConversion, User } from "./user";
 
@@ -82,6 +82,7 @@ async function upsertUserInternal(
         persistentcharacters: {},
         spells: {},
         conditions: {},
+        glossary: {},
         encounters: {},
         settings: {}
       }
@@ -318,7 +319,8 @@ export async function getAccount(
       user.persistentcharacters
     ),
     spells: getSpellListings(user.spells),
-    conditions: getConditionListings(user.conditions ?? {}),
+    conditions: getReferenceListings(user.conditions ?? {}, "conditions"),
+    glossary: getReferenceListings(user.glossary ?? {}, "glossary"),
     encounters: getEncounterListings(user.encounters)
   };
 
@@ -353,6 +355,7 @@ export async function getFullAccount(
     persistentcharacters: user.persistentcharacters || {},
     spells: user.spells,
     conditions: user.conditions ?? {},
+    glossary: user.glossary ?? {},
     encounters: user.encounters
   };
 
@@ -422,17 +425,18 @@ function getStatBlockListings(statBlocks: {
   });
 }
 
-function getConditionListings(
-  conditions: Record<string, Condition>
+function getReferenceListings(
+  entries: Record<string, ReferenceEntry>,
+  route: "conditions" | "glossary"
 ): ListingMeta[] {
-  return Object.values(conditions).map(condition => ({
-    Id: condition.Id,
-    Name: condition.Name,
-    Path: condition.Path,
-    SearchHint: Condition.GetSearchHint(condition),
-    FilterDimensions: Condition.GetFilterDimensions(condition),
-    Link: `/my/conditions/${condition.Id}`,
-    LastUpdateMs: condition.LastUpdateMs || 0
+  return Object.values(entries).map(entry => ({
+    Id: entry.Id,
+    Name: entry.Name,
+    Path: entry.Path,
+    SearchHint: ReferenceEntry.GetSearchHint(entry),
+    FilterDimensions: ReferenceEntry.GetFilterDimensions(entry),
+    Link: `/my/${route}/${entry.Id}`,
+    LastUpdateMs: entry.LastUpdateMs || 0
   }));
 }
 
@@ -527,6 +531,7 @@ export type EntityPath =
   | "statblocks"
   | "spells"
   | "conditions"
+  | "glossary"
   | "encounters"
   | "persistentcharacters"
   | "playercharacters";
