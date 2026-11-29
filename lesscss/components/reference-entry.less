@@ -12,6 +12,21 @@
   overflow-y: auto;
   overflow-wrap: anywhere;
   overscroll-behavior-y: contain;
+
+  ul,
+  ol {
+    margin-inline-start: @medium-spacer;
+    padding-inline-start: @medium-spacer;
+    overflow: visible;
+    > li {
+      display: list-item;
+      overflow: visible;
+    }
+  }
+
+  ul > li {
+    list-style: disc outside;
+  }
 }
 
 .c-reference-entry-editor {

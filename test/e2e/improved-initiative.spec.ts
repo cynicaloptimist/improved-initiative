@@ -221,6 +221,12 @@ test("Conditions fall back to bundled definitions and manage custom entries", as
   await proneRow.locator(".c-listing-preview").hover({ force: true });
   const preview = library.locator(".c-overlay .c-reference-entry-details");
   await expect(preview).toContainText("Restricted Movement");
+  await expect(preview.locator("ul")).toHaveCSS("margin-inline-start", "8px");
+  await expect(preview.locator("li").first()).toHaveCSS(
+    "list-style-type",
+    "disc"
+  );
+  await expect(preview.locator("li").first()).toHaveCSS("display", "list-item");
   await expect
     .poll(async () => (await preview.boundingBox())?.width ?? Infinity)
     .toBeLessThanOrEqual(300);
@@ -298,6 +304,7 @@ test("Glossary finds reference rules by alias and saves custom entries", async (
           Path: "",
           Description: [
             "Combat takes place in rounds, and each combatant takes a turn during each round.",
+            "- Each round has several turns.",
             ...Array.from({ length: 30 }, (_, index) => `Round ${index + 1}`),
             "End of the combat reference."
           ].join("\n\n"),
@@ -342,6 +349,9 @@ test("Glossary finds reference rules by alias and saves custom entries", async (
   });
   await combatRule.locator(".c-listing-preview").hover({ force: true });
   const preview = library.locator(".c-overlay .c-reference-entry-details");
+  await expect(preview.locator("ul")).toHaveCSS("margin-inline-start", "8px");
+  await expect(preview.locator("li")).toHaveCSS("list-style-type", "disc");
+  await expect(preview.locator("li")).toHaveCSS("display", "list-item");
   const lastParagraph = preview.getByText("End of the combat reference.", {
     exact: true
   });
