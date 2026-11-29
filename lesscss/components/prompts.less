@@ -476,10 +476,16 @@ button.c-roll-mode-button--disadvantage:hover {
 .p-condition-reference {
   flex-direction: row;
   align-items: center;
+
+  ul {
+    margin-inline-start: @large-spacer;
+    padding-inline-start: @large-spacer;
+    list-style-type: disc;
+  }
+
   li,
   p {
     margin: @medium-spacer 0;
-    list-style: none;
   }
 }
 

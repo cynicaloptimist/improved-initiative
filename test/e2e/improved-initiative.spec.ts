@@ -218,6 +218,15 @@ test("Conditions fall back to bundled definitions and manage custom entries", as
   await library.getByText("Prone", { exact: true }).click();
   const details = page.locator(".p-condition-reference");
   await expect(details).toContainText("Bundled rules");
+  await expect(details.locator("ul")).toHaveCSS(
+    "margin-inline-start",
+    /[1-9]\d*px/
+  );
+  await expect(details.locator("li").first()).toHaveCSS(
+    "list-style-type",
+    "disc"
+  );
+  await expect(details.locator("li").first()).toHaveCSS("display", "list-item");
   await details
     .locator("..")
     .getByRole("button", { name: "Close", exact: true })
