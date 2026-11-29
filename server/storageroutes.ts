@@ -3,6 +3,7 @@ import * as express from "express";
 import { Listable } from "../common/Listable";
 import { PersistentCharacter } from "../common/PersistentCharacter";
 import { Spell } from "../common/Spell";
+import { Condition } from "../common/Condition";
 import { StatBlock } from "../common/StatBlock";
 import * as DB from "./dbconnection";
 import { SavedEncounter } from "./library";
@@ -106,6 +107,7 @@ export default function (app: express.Application) {
   configureEntityRoute<PersistentCharacter>(app, "persistentcharacters");
   configureEntityRoute<StatBlock>(app, "statblocks");
   configureEntityRoute<Spell>(app, "spells");
+  configureEntityRoute<Condition>(app, "conditions");
   configureEntityRoute<SavedEncounter>(app, "encounters");
 }
 

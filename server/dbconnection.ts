@@ -5,6 +5,7 @@ import { Listable, ListingMeta } from "../common/Listable";
 import { PersistentCharacter } from "../common/PersistentCharacter";
 import { SavedEncounter } from "../common/SavedEncounter";
 import { Spell } from "../common/Spell";
+import { Condition } from "../common/Condition";
 import { StatBlock } from "../common/StatBlock";
 import { AccountStatus, PendingPatreonConversion, User } from "./user";
 
@@ -80,6 +81,7 @@ async function upsertUserInternal(
         statblocks: {},
         persistentcharacters: {},
         spells: {},
+        conditions: {},
         encounters: {},
         settings: {}
       }
@@ -316,6 +318,7 @@ export async function getAccount(
       user.persistentcharacters
     ),
     spells: getSpellListings(user.spells),
+    conditions: getConditionListings(user.conditions ?? {}),
     encounters: getEncounterListings(user.encounters)
   };
 
@@ -349,6 +352,7 @@ export async function getFullAccount(
     statblocks: user.statblocks,
     persistentcharacters: user.persistentcharacters || {},
     spells: user.spells,
+    conditions: user.conditions ?? {},
     encounters: user.encounters
   };
 
@@ -416,6 +420,20 @@ function getStatBlockListings(statBlocks: {
       LastUpdateMs: c.LastUpdateMs || 0
     };
   });
+}
+
+function getConditionListings(
+  conditions: Record<string, Condition>
+): ListingMeta[] {
+  return Object.values(conditions).map(condition => ({
+    Id: condition.Id,
+    Name: condition.Name,
+    Path: condition.Path,
+    SearchHint: Condition.GetSearchHint(condition),
+    FilterDimensions: Condition.GetFilterDimensions(condition),
+    Link: `/my/conditions/${condition.Id}`,
+    LastUpdateMs: condition.LastUpdateMs || 0
+  }));
 }
 
 function getSpellListings(spells: { [key: string]: any }): ListingMeta[] {
@@ -508,6 +526,7 @@ export async function setSettings(
 export type EntityPath =
   | "statblocks"
   | "spells"
+  | "conditions"
   | "encounters"
   | "persistentcharacters"
   | "playercharacters";
