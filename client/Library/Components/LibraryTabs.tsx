@@ -1,10 +1,15 @@
 import * as React from "react";
 import { Tabs } from "../../Components/Tabs";
-import { LibraryFriendlyNames, LibraryType } from "../Libraries";
+import {
+  IsReferenceEntryLibrary,
+  LibraryFriendlyNames,
+  LibraryType
+} from "../Libraries";
 
 const referenceTabs = {
   Spells: LibraryFriendlyNames.Spells,
-  Conditions: LibraryFriendlyNames.Conditions
+  Conditions: LibraryFriendlyNames.Conditions,
+  Glossary: LibraryFriendlyNames.Glossary
 };
 const libraryTabs = {
   StatBlocks: LibraryFriendlyNames.StatBlocks,
@@ -19,11 +24,12 @@ export function LibraryTabs(props: {
   activeTab: LibraryType;
   onChoose: (tab: LibraryType) => void;
 }) {
-  const [lastReferenceTab, setLastReferenceTab] = React.useState<ReferenceTab>(
-    props.activeTab === "Conditions" ? "Conditions" : "Spells"
-  );
+  const { activeTab } = props;
   const referenceActive =
-    props.activeTab === "Spells" || props.activeTab === "Conditions";
+    activeTab === "Spells" || IsReferenceEntryLibrary(activeTab);
+  const [lastReferenceTab, setLastReferenceTab] = React.useState<ReferenceTab>(
+    referenceActive ? activeTab : "Spells"
+  );
 
   return (
     <>

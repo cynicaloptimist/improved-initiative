@@ -2,6 +2,7 @@ import axios from "axios";
 import { Condition } from "../../common/Condition";
 import { Conditions2025 } from "../Rules/Conditions";
 import { Listing } from "./Listing";
+import { CreateReferenceListing } from "./CreateReferenceListing";
 
 export async function LoadReferenceConditions(): Promise<Listing<Condition>[]> {
   let conditions: Condition[];
@@ -30,20 +31,5 @@ export async function LoadReferenceConditions(): Promise<Listing<Condition>[]> {
     }));
   }
 
-  return conditions.map(
-    condition =>
-      new Listing<Condition>(
-        {
-          Id: condition.Id,
-          Name: condition.Name,
-          Path: condition.Path,
-          Link: "",
-          LastUpdateMs: 0,
-          SearchHint: Condition.GetSearchHint(condition),
-          FilterDimensions: Condition.GetFilterDimensions(condition)
-        },
-        "server",
-        condition
-      )
-  );
+  return conditions.map(condition => CreateReferenceListing(condition));
 }

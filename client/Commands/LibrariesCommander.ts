@@ -3,6 +3,7 @@ import * as _ from "lodash";
 
 import { CombatantState } from "../../common/CombatantState";
 import { Condition } from "../../common/Condition";
+import { ReferenceEntry } from "../../common/ReferenceEntry";
 import { EncounterState } from "../../common/EncounterState";
 import { PersistentCharacter } from "../../common/PersistentCharacter";
 import { Spell } from "../../common/Spell";
@@ -22,6 +23,7 @@ import { SaveEncounterPrompt } from "../Prompts/SaveEncounterPrompt";
 import { SpellPrompt } from "../Prompts/SpellPrompt";
 import { ConditionReferencePrompt } from "../Prompts/ConditionReferencePrompt";
 import { ConditionListingPrompt } from "../Prompts/ConditionListingPrompt";
+import { GlossaryListingPrompt } from "../Prompts/GlossaryListingPrompt";
 import { SavedEncounter } from "../../common/SavedEncounter";
 import { now } from "moment";
 import { Library } from "../Library/useLibrary";
@@ -475,6 +477,13 @@ export class LibrariesCommander {
     this.tracker.PromptQueue.Add(
       ConditionListingPrompt(listing, this.tracker.CombatantCommander)
     );
+    return true;
+  };
+
+  public ReferenceGlossaryListing = (
+    listing: Listing<ReferenceEntry>
+  ): boolean => {
+    this.tracker.PromptQueue.Add(GlossaryListingPrompt(listing));
     return true;
   };
 

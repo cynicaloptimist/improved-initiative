@@ -1,23 +1,27 @@
 import * as React from "react";
-import { Condition } from "../../../common/Condition";
+import { ReferenceEntry } from "../../../common/ReferenceEntry";
 import { LibrariesCommander } from "../../Commands/LibrariesCommander";
-import { ConditionDetails } from "../Components/ConditionDetails";
+import { ReferenceEntryDetails } from "../Components/ReferenceEntryDetails";
 import { ListingRow } from "../Components/ListingRow";
+import { LibraryFriendlyNames, ReferenceEntryLibrary } from "../Libraries";
+import { Listing } from "../Listing";
 import { Library } from "../useLibrary";
 import { LibraryReferencePane } from "./LibraryReferencePane";
 
-export function ConditionLibraryReferencePane(props: {
+export function ReferenceEntryLibraryPane(props: {
   librariesCommander: LibrariesCommander;
-  library: Library<Condition>;
+  library: Library<ReferenceEntry>;
+  libraryType: ReferenceEntryLibrary;
+  openEntry: (listing: Listing<ReferenceEntry>) => boolean;
 }): JSX.Element {
   return (
     <LibraryReferencePane
       listings={props.library.GetAllListings()}
-      defaultItem={Condition.Default()}
+      defaultItem={ReferenceEntry.Default()}
       listingGroups={[{ groupFn: listing => ({ key: listing.Meta().Path }) }]}
-      addNewText="Manage Conditions"
+      addNewText={`Manage ${LibraryFriendlyNames[props.libraryType]}`}
       addNewItem={() =>
-        props.librariesCommander.OpenLibraryManagerPane("Conditions")
+        props.librariesCommander.OpenLibraryManagerPane(props.libraryType)
       }
       renderListingRow={(listing, onPreview, onPreviewOut, showSource) => (
         <ListingRow
@@ -25,13 +29,13 @@ export function ConditionLibraryReferencePane(props: {
           name={listing.Meta().Name}
           listing={listing}
           showSource={showSource}
-          onAdd={props.librariesCommander.ReferenceConditionListing}
+          onAdd={props.openEntry}
           onPreview={onPreview}
           onPreviewOut={onPreviewOut}
         />
       )}
-      renderPreview={(condition, isLoading) =>
-        isLoading ? <p>Loading…</p> : <ConditionDetails condition={condition} />
+      renderPreview={(entry, isLoading) =>
+        isLoading ? <p>Loading…</p> : <ReferenceEntryDetails entry={entry} />
       }
     />
   );

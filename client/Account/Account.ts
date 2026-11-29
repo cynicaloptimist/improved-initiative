@@ -8,5 +8,6 @@ export interface Account {
   persistentcharacters: ListingMeta[];
   spells: ListingMeta[];
   conditions?: ListingMeta[];
+  glossary?: ListingMeta[];
   encounters: ListingMeta[];
 }

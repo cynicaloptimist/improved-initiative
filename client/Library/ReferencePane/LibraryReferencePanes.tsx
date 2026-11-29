@@ -6,7 +6,7 @@ import { env } from "../../Environment";
 import { NotifyTutorialOfAction } from "../../Tutorial/NotifyTutorialOfAction";
 import { LibraryType, Libraries } from "../Libraries";
 import { LibraryTabs } from "../Components/LibraryTabs";
-import { ConditionLibraryReferencePane } from "./ConditionLibraryReferencePane";
+import { ReferenceEntryLibraryPane } from "./ReferenceEntryLibraryPane";
 import { EncounterLibraryReferencePane } from "./EncounterLibraryReferencePane";
 import { PersistentCharacterLibraryReferencePane } from "./PersistentCharacterLibraryReferencePane";
 import { SpellLibraryReferencePane } from "./SpellLibraryReferencePane";
@@ -67,10 +67,29 @@ export class LibraryReferencePanes extends React.Component<
         />
       ),
       Conditions: (
-        <ConditionLibraryReferencePane
+        <ReferenceEntryLibraryPane
+          key="Conditions"
+          libraryType="Conditions"
           librariesCommander={this.props.librariesCommander}
           library={this.props.libraries.Conditions}
+          openEntry={this.props.librariesCommander.ReferenceConditionListing}
         />
+      ),
+      Glossary: (
+        <>
+          {this.props.libraries.GlossaryReferenceStatus === "loading" && (
+            <p role="status">Loading Open5e glossary…</p>
+          )}
+          {this.props.libraries.GlossaryReferenceStatus === "unavailable" && (
+            <p role="status">Open5e glossary entries are unavailable.</p>
+          )}
+          <ReferenceEntryLibraryPane
+            libraryType="Glossary"
+            librariesCommander={this.props.librariesCommander}
+            library={this.props.libraries.Glossary}
+            openEntry={this.props.librariesCommander.ReferenceGlossaryListing}
+          />
+        </>
       )
     };
 
@@ -113,7 +132,8 @@ function LibraryHeader(props: { selectedLibrary: LibraryType }) {
     PersistentCharacters: "Add Combatants",
     Encounters: "Load Encounters",
     Spells: "Reference Spells",
-    Conditions: "Reference Conditions"
+    Conditions: "Reference Conditions",
+    Glossary: "Glossary"
   };
 
   const libraryInfos: Record<LibraryType, string | null> = {
@@ -124,7 +144,8 @@ function LibraryHeader(props: { selectedLibrary: LibraryType }) {
     Encounters:
       "Loading an Encounter adds all of the Combatants saved in it. Characters who are already present are not duplicated.",
     Spells: null,
-    Conditions: null
+    Conditions: null,
+    Glossary: null
   };
 
   const hasAccountSync = env.HasStorage;

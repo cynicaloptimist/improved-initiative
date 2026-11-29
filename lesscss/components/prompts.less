@@ -473,13 +473,17 @@ button.c-roll-mode-button--disadvantage:hover {
   }
 }
 
-.p-condition-reference {
+.p-condition-reference,
+.p-glossary-reference {
   flex-direction: row;
   align-items: center;
 
-  ul {
+  ul,
+  ol {
     margin-inline-start: @large-spacer;
     padding-inline-start: @large-spacer;
+  }
+  ul {
     list-style-type: disc;
   }
 

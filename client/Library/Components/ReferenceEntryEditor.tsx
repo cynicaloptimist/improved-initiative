@@ -1,64 +1,67 @@
 import * as React from "react";
 import { Field, Form, Formik } from "formik";
-import { Condition } from "../../../common/Condition";
+import { ReferenceEntry } from "../../../common/ReferenceEntry";
 import { Button } from "../../Components/Button";
+import { ReferenceEntryLibrary, ReferenceEntryNames } from "../Libraries";
 import { GetListingManagementPolicy } from "../ListingManagementPolicy";
 import { Library } from "../useLibrary";
 
-export function ConditionEditor(props: {
-  condition: Condition;
+export function ReferenceEntryEditor(props: {
+  entry: ReferenceEntry;
+  libraryType: ReferenceEntryLibrary;
   title: string;
-  library: Library<Condition>;
-  onSave: (condition: Condition) => Promise<unknown>;
+  library: Library<ReferenceEntry>;
+  onSave: (entry: ReferenceEntry) => Promise<unknown>;
   onClose: () => void;
 }): JSX.Element {
+  const entryName = ReferenceEntryNames[props.libraryType].toLowerCase();
   return (
     <Formik
-      initialValues={props.condition}
+      initialValues={props.entry}
       onSubmit={async (values, { setStatus }) => {
-        const condition = {
+        const entry = {
           ...values,
           Name: values.Name.trim(),
           Path: values.Path.trim(),
           Description: values.Description.trim()
         };
-        if (!condition.Name) {
+        if (!entry.Name) {
           return;
         }
         const duplicate = props.library.GetAllListings().some(listing => {
           const meta = listing.Meta();
           return (
-            GetListingManagementPolicy("Conditions", listing.Origin).edit ===
-              "edit" &&
-            meta.Id !== condition.Id &&
-            meta.Name.toLowerCase() === condition.Name.toLowerCase() &&
-            meta.Path.toLowerCase() === condition.Path.toLowerCase()
+            GetListingManagementPolicy(props.libraryType, listing.Origin)
+              .edit === "edit" &&
+            meta.Id !== entry.Id &&
+            meta.Name.toLowerCase() === entry.Name.toLowerCase() &&
+            meta.Path.toLowerCase() === entry.Path.toLowerCase()
           );
         });
         if (duplicate) {
           setStatus(
-            "A custom condition with this name already exists in this folder."
+            `A custom ${entryName} with this name already exists in this folder.`
           );
           return;
         }
         try {
-          await props.onSave(condition);
+          await props.onSave(entry);
           props.onClose();
         } catch {
-          setStatus("Could not save condition. Try again.");
+          setStatus(`Could not save ${entryName}. Try again.`);
         }
       }}
     >
       {({ isSubmitting, status, values }) => (
-        <Form className="c-condition-editor">
+        <Form className="c-reference-entry-editor">
           <h3>{props.title}</h3>
-          <label htmlFor="condition-name">Name</label>
-          <Field id="condition-name" name="Name" required autoFocus />
-          <label htmlFor="condition-folder">Folder</label>
-          <Field id="condition-folder" name="Path" />
-          <label htmlFor="condition-description">Description</label>
+          <label htmlFor="reference-entry-name">Name</label>
+          <Field id="reference-entry-name" name="Name" required autoFocus />
+          <label htmlFor="reference-entry-folder">Folder</label>
+          <Field id="reference-entry-folder" name="Path" />
+          <label htmlFor="reference-entry-description">Description</label>
           <Field
-            id="condition-description"
+            id="reference-entry-description"
             name="Description"
             as="textarea"
             rows={8}

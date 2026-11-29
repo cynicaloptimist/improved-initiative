@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Condition } from "../../../common/Condition";
+import { ReferenceEntry } from "../../../common/ReferenceEntry";
 import { PersistentCharacter } from "../../../common/PersistentCharacter";
 import { SavedEncounter } from "../../../common/SavedEncounter";
 import { Spell } from "../../../common/Spell";
@@ -8,8 +8,12 @@ import { StatBlockComponent } from "../../Components/StatBlock";
 import { TextEnricherContext } from "../../TextEnricher/TextEnricher";
 import { DifficultyCalculator } from "../../Widgets/DifficultyCalculator";
 import { SpellDetails } from "../Components/SpellDetails";
-import { ConditionDetails } from "../Components/ConditionDetails";
-import { GetDefaultForLibrary, LibraryType } from "../Libraries";
+import { ReferenceEntryDetails } from "../Components/ReferenceEntryDetails";
+import {
+  GetDefaultForLibrary,
+  IsReferenceEntryLibrary,
+  LibraryType
+} from "../Libraries";
 import { Listing } from "../Listing";
 import { SelectedItemsView } from "./SelectedItemsView";
 import { Selection } from "./useSelection";
@@ -92,12 +96,12 @@ export function SelectedItemsViewForActiveTab({
       />
     );
   }
-  if (activeTab === "Conditions") {
+  if (IsReferenceEntryLibrary(activeTab)) {
     return (
       <SelectedItemsView
         {...partialViewProps}
-        renderListing={(condition: Condition) => (
-          <ConditionDetails condition={condition} />
+        renderListing={(entry: ReferenceEntry) => (
+          <ReferenceEntryDetails entry={entry} />
         )}
       />
     );

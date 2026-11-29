@@ -2,7 +2,7 @@ import * as React from "react";
 import { Condition } from "../../common/Condition";
 import { SubmitButton } from "../Components/Button";
 import { Listing } from "../Library/Listing";
-import { ConditionDetails } from "../Library/Components/ConditionDetails";
+import { ReferenceEntryDetails } from "../Library/Components/ReferenceEntryDetails";
 import { useAsyncListing } from "../Utility/useAsyncListing";
 import { useSubscription } from "../Combatant/linkComponentToObservables";
 import { CombatantCommander } from "../Commands/CombatantCommander";
@@ -34,7 +34,7 @@ function ConditionListing(props: {
   return (
     <div className="p-condition-reference">
       <div>
-        <ConditionDetails condition={condition} />
+        <ReferenceEntryDetails entry={condition} />
         <SubmitButton
           text="Apply Condition"
           disabled={!hasTargets}

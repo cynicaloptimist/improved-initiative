@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useState } from "react";
 import { Listable } from "../../../common/Listable";
-import { Condition } from "../../../common/Condition";
+import { ReferenceEntry } from "../../../common/ReferenceEntry";
 import { PersistentCharacter } from "../../../common/PersistentCharacter";
 import { SavedEncounter } from "../../../common/SavedEncounter";
 import { Spell } from "../../../common/Spell";
@@ -10,12 +10,18 @@ import { LibrariesCommander } from "../../Commands/LibrariesCommander";
 import { Button } from "../../Components/Button";
 import { VerticalResizer } from "../../Layout/VerticalResizer";
 import { BuildListingTree } from "../Components/BuildListingTree";
-import { ConditionEditor } from "../Components/ConditionEditor";
+import { ReferenceEntryEditor } from "../Components/ReferenceEntryEditor";
 import { LibraryFilter } from "../Components/LibraryFilter";
 import { LibraryTabs } from "../Components/LibraryTabs";
 import { PaneHeader } from "../Components/PaneHeader";
 import { FilterCache } from "../FilterCache";
-import { Libraries, LibraryType } from "../Libraries";
+import {
+  IsReferenceEntryLibrary,
+  Libraries,
+  LibraryType,
+  ReferenceEntryLibrary,
+  ReferenceEntryNames
+} from "../Libraries";
 import { Listing } from "../Listing";
 import { ActiveLibrary } from "./ActiveLibrary";
 import { EditorView } from "./EditorView";
@@ -42,18 +48,22 @@ export function LibraryManager(props: LibraryManagerProps): JSX.Element {
     PersistentCharacters: useSelection<Listing<PersistentCharacter>>(),
     Encounters: useSelection<Listing<SavedEncounter>>(),
     Spells: useSelection<Listing<Spell>>(),
-    Conditions: useSelection<Listing<Condition>>()
+    Conditions: useSelection<Listing<ReferenceEntry>>(),
+    Glossary: useSelection<Listing<ReferenceEntry>>()
   };
   const selection = selectionsByTab[activeTab];
 
   const [editorTypeAndTarget, setEditorTypeAndTarget] = useState<
     [LibraryType, Listing<Listable>] | null
   >(null);
-  const [newCondition, setNewCondition] = useState<Condition | null>(null);
+  const [newReferenceEntry, setNewReferenceEntry] = useState<{
+    entry: ReferenceEntry;
+    libraryType: ReferenceEntryLibrary;
+  } | null>(null);
 
   const setEditorTarget = React.useCallback(
     (target: Listing<Listable>) => {
-      setNewCondition(null);
+      setNewReferenceEntry(null);
       setEditorTypeAndTarget([activeTab, target]);
     },
     [activeTab]
@@ -79,13 +89,16 @@ export function LibraryManager(props: LibraryManagerProps): JSX.Element {
             activeTab={activeTab}
             onChoose={tab => setActiveTab(tab)}
           />
-          {activeTab === "Conditions" && (
+          {IsReferenceEntryLibrary(activeTab) && (
             <Button
-              text="New Condition"
+              text={`New ${ReferenceEntryNames[activeTab]}`}
               fontAwesomeIcon="plus"
               onClick={() => {
                 setEditorTypeAndTarget(null);
-                setNewCondition(Condition.Default());
+                setNewReferenceEntry({
+                  entry: ReferenceEntry.Default(),
+                  libraryType: activeTab
+                });
               }}
             />
           )}
@@ -121,14 +134,19 @@ export function LibraryManager(props: LibraryManagerProps): JSX.Element {
           }
         />
         <div className="c-library-manager__editor">
-          {newCondition && (
-            <ConditionEditor
-              key={newCondition.Id}
-              condition={newCondition}
-              title="New Condition"
-              library={props.libraries.Conditions}
-              onSave={props.libraries.Conditions.SaveNewListing}
-              onClose={() => setNewCondition(null)}
+          {newReferenceEntry && (
+            <ReferenceEntryEditor
+              key={newReferenceEntry.entry.Id}
+              entry={newReferenceEntry.entry}
+              libraryType={newReferenceEntry.libraryType}
+              title={`New ${
+                ReferenceEntryNames[newReferenceEntry.libraryType]
+              }`}
+              library={props.libraries[newReferenceEntry.libraryType]}
+              onSave={
+                props.libraries[newReferenceEntry.libraryType].SaveNewListing
+              }
+              onClose={() => setNewReferenceEntry(null)}
             />
           )}
           {editorTypeAndTarget && (

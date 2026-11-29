@@ -1,7 +1,7 @@
 import * as React from "react";
 import { useState } from "react";
 import { Listable } from "../../../common/Listable";
-import { Condition } from "../../../common/Condition";
+import { ReferenceEntry } from "../../../common/ReferenceEntry";
 import { PersistentCharacter } from "../../../common/PersistentCharacter";
 import { SavedEncounter } from "../../../common/SavedEncounter";
 import { Spell } from "../../../common/Spell";
@@ -10,8 +10,13 @@ import { probablyUniqueString } from "../../../common/Toolbox";
 import { SavedEncounterEditor } from "../../StatBlockEditor/SavedEncounterEditor";
 import { SpellEditor } from "../../StatBlockEditor/SpellEditor";
 import { StatBlockEditor } from "../../StatBlockEditor/StatBlockEditor";
-import { ConditionEditor } from "../Components/ConditionEditor";
-import { GetDefaultForLibrary, LibraryType } from "../Libraries";
+import { ReferenceEntryEditor } from "../Components/ReferenceEntryEditor";
+import {
+  GetDefaultForLibrary,
+  IsReferenceEntryLibrary,
+  LibraryType,
+  ReferenceEntryNames
+} from "../Libraries";
 import { Listing } from "../Listing";
 import { LibraryManagerProps } from "./LibraryManager";
 import { GetListingManagementPolicy } from "../ListingManagementPolicy";
@@ -70,21 +75,22 @@ export function EditorView(props: EditorViewProps) {
       />
     );
   }
-  if (editorType === "Conditions") {
-    const condition = loadedTarget as Condition;
+  if (IsReferenceEntryLibrary(editorType)) {
+    const entry = loadedTarget as ReferenceEntry;
     return (
-      <ConditionEditor
-        condition={
+      <ReferenceEntryEditor
+        libraryType={editorType}
+        entry={
           policy.edit === "copy"
             ? {
-                ...Condition.Default(),
-                Name: `${condition.Name} (Copy)`,
-                Description: condition.Description
+                ...ReferenceEntry.Default(),
+                Name: `${entry.Name} (Copy)`,
+                Description: entry.Description
               }
-            : condition
+            : entry
         }
-        title={policy.copyTitle ?? "Edit Condition"}
-        library={props.libraries.Conditions}
+        title={policy.copyTitle ?? `Edit ${ReferenceEntryNames[editorType]}`}
+        library={props.libraries[editorType]}
         onSave={saveDraft}
         onClose={props.closeEditor}
       />

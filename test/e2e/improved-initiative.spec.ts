@@ -275,6 +275,88 @@ test("Conditions fall back to bundled definitions and manage custom entries", as
   await expect(row).toHaveCount(0);
 });
 
+test("Glossary finds reference rules by alias and saves custom entries", async ({
+  page
+}) => {
+  await page.route("**/open5e-glossary/", route =>
+    route.fulfill({
+      json: [
+        {
+          Id: "reference-rule-srd-2024_combat_the-order-of-combat",
+          Version: "test",
+          Name: "The Order of Combat",
+          Path: "",
+          Description: "Combat takes place in rounds.",
+          Source: "Open5e · SRD 5.2 (2024)",
+          SearchAliases: "Initiative Surprise"
+        },
+        {
+          Id: "reference-rule-srd_actions-in-combat_ready",
+          Version: "test",
+          Name: "Ready",
+          Path: "",
+          Description: "Choose a trigger for your action.",
+          Source: "Open5e · SRD 5.1 (2014)"
+        },
+        {
+          Id: "reference-rule-srd-2024_combat_cover",
+          Version: "test",
+          Name: "Cover",
+          Path: "",
+          Description: "|Degree|Benefit|\n|---|---|\n|Half|+2 bonus|",
+          Source: "Open5e · SRD 5.2 (2024)"
+        }
+      ]
+    })
+  );
+  await openTracker(page);
+  const library = page.locator(".libraries");
+  const openGlossary = async () => {
+    await library
+      .getByRole("button", { name: "Reference", exact: true })
+      .click();
+    await library
+      .getByRole("button", { name: "Glossary", exact: true })
+      .click();
+  };
+  await openGlossary();
+  const filter = library.getByPlaceholder("Filter...");
+  await filter.fill("initiative");
+  await expect(library.getByText("Ready", { exact: true })).toHaveCount(0);
+  await library.getByText("The Order of Combat", { exact: true }).click();
+  const prompt = page.locator(".p-glossary-reference");
+  await expect(prompt).toContainText("SRD 5.2 (2024)");
+  await prompt
+    .locator("..")
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
+  await filter.fill("");
+  await library.getByText("Cover", { exact: true }).click();
+  await expect(prompt.locator("li")).toContainText("+2 bonus");
+  await prompt
+    .locator("..")
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
+  await library.getByText("Ready", { exact: true }).click();
+  await expect(prompt).toContainText("SRD 5.1 (2014)");
+  await prompt
+    .locator("..")
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
+
+  await library.getByRole("button", { name: "Manage Glossary" }).click();
+  const manager = page.locator(".c-library-manager");
+  await manager.getByRole("button", { name: "New Glossary Entry" }).click();
+  await manager.getByLabel("Name", { exact: true }).fill("House Rule");
+  await manager.getByLabel("Description").fill("Our table's rule.");
+  await manager.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(manager.getByText("House Rule", { exact: true })).toBeVisible();
+  await page.reload();
+  await trackerReady(page);
+  await openGlossary();
+  await expect(library.getByText("House Rule", { exact: true })).toBeVisible();
+});
+
 async function openConditions(page: Page) {
   const library = page.locator(".libraries");
   await library.getByRole("button", { name: "Reference", exact: true }).click();

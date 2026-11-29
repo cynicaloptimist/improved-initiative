@@ -1,4 +1,8 @@
-import { LibraryType } from "./Libraries";
+import {
+  IsReferenceEntryLibrary,
+  LibraryType,
+  ReferenceEntryNames
+} from "./Libraries";
 import { ListingOrigin } from "./Listing";
 
 type ListingManagementPolicy = {
@@ -14,12 +18,15 @@ export function GetListingManagementPolicy(
   libraryType: LibraryType,
   origin: ListingOrigin
 ): ListingManagementPolicy {
-  if (libraryType === "Conditions" && origin === "server") {
+  if (IsReferenceEntryLibrary(libraryType) && origin === "server") {
     return {
       edit: "copy",
-      copyTitle: "Copy Condition",
+      copyTitle: `Copy ${ReferenceEntryNames[libraryType]}`,
       moveDisabledReason: cannotMovePreloadedContent,
-      deleteDisabledReason: "Cannot delete reference conditions."
+      deleteDisabledReason:
+        libraryType === "Conditions"
+          ? "Cannot delete reference conditions."
+          : "Cannot delete Open5e glossary entries."
     };
   }
 
