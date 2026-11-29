@@ -169,6 +169,43 @@ test("autosave restores encounter state after Tracker reloads", async ({
   await expect(activeTrackerCombatant(page)).toHaveText(activeName);
 });
 
+test("Reference conditions use Open5e and can be applied to a combatant", async ({
+  page
+}) => {
+  await page.route("**/open5e-conditions/", route =>
+    route.fulfill({
+      json: [
+        {
+          Id: "reference-condition-prone",
+          Version: "test",
+          Name: "Prone",
+          Path: "",
+          Description: "Condition text returned by Open5e.",
+          Source: "Open5e · SRD 5.2"
+        }
+      ]
+    })
+  );
+  await openTracker(page);
+  await addCombatant(page, "Aster", 20, 15, 5);
+  await trackerCombatant(page, "Aster").locator(".combatant__name").click();
+  await openConditions(page);
+
+  const library = page.locator(".libraries");
+  await expect(library.getByText("Prone", { exact: true })).toBeVisible();
+  await expect(library.getByText("Blinded", { exact: true })).toHaveCount(0);
+  await library.getByText("Prone", { exact: true }).click();
+  const details = page.locator(".p-condition-reference");
+  await expect(details).toContainText("Condition text returned by Open5e.");
+  await details.getByRole("button", { name: "Apply Condition" }).click();
+  const tagPrompt = page.locator(".prompt").filter({
+    has: page.locator(".add-tag")
+  });
+  await expect(tagPrompt).toContainText("Apply Prone to Aster");
+  await tagPrompt.getByRole("button", { name: "Apply Condition" }).click();
+  await expect(trackerCombatant(page, "Aster")).toContainText("Prone");
+});
+
 test("Conditions fall back to bundled definitions and manage custom entries", async ({
   page
 }) => {

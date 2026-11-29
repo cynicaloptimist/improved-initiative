@@ -473,7 +473,7 @@ export class LibrariesCommander {
 
   public ReferenceConditionListing = (listing: Listing<Condition>): boolean => {
     this.tracker.PromptQueue.Add(
-      ConditionListingPrompt(listing)
+      ConditionListingPrompt(listing, this.tracker.CombatantCommander)
     );
     return true;
   };

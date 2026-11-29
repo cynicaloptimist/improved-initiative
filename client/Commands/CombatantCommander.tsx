@@ -340,18 +340,31 @@ export class CombatantCommander {
       targetCombatants = this.SelectedCombatants().map(c => c.Combatant);
     }
 
-    if (targetCombatants.length == 0) {
+    if (!this.PromptForTag(targetCombatants)) {
       return;
     }
+    return false;
+  };
 
+  public ApplyCondition = (conditionName: string): boolean =>
+    this.PromptForTag(
+      this.SelectedCombatants().map(combatant => combatant.Combatant),
+      conditionName
+    );
+
+  private PromptForTag(targetCombatants: Combatant[], conditionName?: string) {
+    if (!targetCombatants.length) {
+      return false;
+    }
     const prompt = TagPrompt(
       this.tracker.Encounter,
       targetCombatants,
-      this.tracker.EventLog.AddEvent
+      this.tracker.EventLog.AddEvent,
+      conditionName
     );
     this.tracker.PromptQueue.Add(prompt);
-    return false;
-  };
+    return true;
+  }
 
   public EditInitiative = () => {
     this.SelectedCombatants().forEach(c => c.EditInitiative());

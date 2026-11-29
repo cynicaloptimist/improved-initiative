@@ -1,23 +1,31 @@
 import * as React from "react";
 import { Condition } from "../../common/Condition";
+import { SubmitButton } from "../Components/Button";
 import { Listing } from "../Library/Listing";
 import { ConditionDetails } from "../Library/Components/ConditionDetails";
 import { useAsyncListing } from "../Utility/useAsyncListing";
+import { useSubscription } from "../Combatant/linkComponentToObservables";
+import { CombatantCommander } from "../Commands/CombatantCommander";
 import { PromptProps } from "./PendingPrompts";
 
 export function ConditionListingPrompt(
-  listing: Listing<Condition>
+  listing: Listing<Condition>,
+  commander: CombatantCommander
 ): PromptProps<Record<string, never>> {
   return {
     autoFocusSelector: ".prompt__close",
-    children: <ConditionListing listing={listing} />,
+    children: <ConditionListing listing={listing} commander={commander} />,
     initialValues: {},
-    onSubmit: () => true
+    onSubmit: () => commander.ApplyCondition(listing.Meta().Name)
   };
 }
 
-function ConditionListing(props: { listing: Listing<Condition> }) {
+function ConditionListing(props: {
+  listing: Listing<Condition>;
+  commander: CombatantCommander;
+}) {
   const [condition, loading] = useAsyncListing(props.listing);
+  const hasTargets = useSubscription(props.commander.HasSelected);
 
   if (loading || !condition) {
     return <p>{loading ? "Loading…" : "Could not load condition."}</p>;
@@ -27,6 +35,15 @@ function ConditionListing(props: { listing: Listing<Condition> }) {
     <div className="p-condition-reference">
       <div>
         <ConditionDetails condition={condition} />
+        <SubmitButton
+          text="Apply Condition"
+          disabled={!hasTargets}
+          tooltip={
+            hasTargets
+              ? undefined
+              : "Select a combatant to apply this condition."
+          }
+        />
       </div>
     </div>
   );
