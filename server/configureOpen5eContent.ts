@@ -5,6 +5,11 @@ import * as _ from "lodash";
 
 import { ListingMeta } from "../common/Listable";
 import { Condition } from "../common/Condition";
+import { ReferenceEntry } from "../common/ReferenceEntry";
+import {
+  Open5eGlossaryAliases,
+  Open5eGlossaryKeys
+} from "./Open5eGlossaryKeys";
 import { Req, Res } from "./routes";
 import { normalizeChallengeRating } from "../common/Toolbox";
 
@@ -22,6 +27,19 @@ export async function configureOpen5eContent(
       return res.json(await loadOpen5eConditions());
     } catch (error) {
       console.warn("Could not load Open5e conditions:", error.message);
+      return res.sendStatus(502);
+    }
+  });
+
+  app.get("/open5e-glossary/", async (req: Req, res: Res) => {
+    if (process.env.SKIP_OPEN5E_API) {
+      return res.sendStatus(503);
+    }
+
+    try {
+      return res.json(await loadOpen5eGlossary());
+    } catch (error) {
+      console.warn("Could not load Open5e glossary:", error.message);
       return res.sendStatus(502);
     }
   });
@@ -93,6 +111,36 @@ type Open5eCondition = {
   name: string;
   descriptions: { document: string; desc: string }[];
 };
+
+async function loadOpen5eGlossary(): Promise<
+  (ReferenceEntry & { SearchAliases?: string })[]
+> {
+  const url = new URL(`${open5eApiUrl}/v2/rules/`);
+  url.searchParams.set("key__in", Open5eGlossaryKeys.join(","));
+  url.searchParams.set("limit", Open5eGlossaryKeys.length.toString());
+  const { data } = await axios.get<{
+    results: { key: string; name: string; document: string; desc: string }[];
+  }>(url.toString(), { timeout: 5000 });
+
+  const allowedKeys = new Set(Open5eGlossaryKeys);
+  const entries = data.results
+    .filter(rule => allowedKeys.has(rule.key) && rule.desc?.trim())
+    .map(rule => ({
+      ...ReferenceEntry.Default(),
+      Id: `reference-rule-${rule.key}`,
+      Name: rule.name,
+      Description: rule.desc,
+      Source:
+        rule.document === "srd-2024"
+          ? "Open5e · SRD 5.2 (2024)"
+          : "Open5e · SRD 5.1 (2014)",
+      SearchAliases: Open5eGlossaryAliases[rule.key]
+    }));
+  if (!entries.length) {
+    throw new Error("Open5e returned no allowlisted glossary entries");
+  }
+  return entries;
+}
 
 async function loadOpen5eConditions(): Promise<Condition[]> {
   const conditions: Condition[] = [];
