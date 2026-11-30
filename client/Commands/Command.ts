@@ -4,7 +4,6 @@ import * as _ from "lodash";
 
 import { Settings } from "../../common/Settings";
 import { LegacySynchronousLocalStore } from "../Utility/LegacySynchronousLocalStore";
-import { GetLegacyKeyBinding } from "./GetLegacyKeyBinding";
 import { DefaultKeybindings } from "./DefaultKeybindings";
 
 export class Command {
@@ -62,15 +61,7 @@ export class Command {
       settings && _.find(settings.Commands, c => c.Name == this.Id);
 
     if (commandSetting == undefined) {
-      this.KeyBinding =
-        GetLegacyKeyBinding(this.Id) || DefaultKeybindings[this.Id] || "";
-      const showOnActionBarSetting = LegacySynchronousLocalStore.Load<boolean>(
-        LegacySynchronousLocalStore.ActionBar,
-        this.Description
-      );
-      if (showOnActionBarSetting != null) {
-        this.ShowOnActionBar(showOnActionBarSetting);
-      }
+      this.KeyBinding = DefaultKeybindings[this.Id] || "";
     } else {
       this.KeyBinding = commandSetting.KeyBinding;
       this.ShowOnActionBar(commandSetting.ShowOnActionBar);
