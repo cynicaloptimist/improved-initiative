@@ -6,7 +6,7 @@ import { ListingRow } from "../Components/ListingRow";
 import { LibraryFriendlyNames, ReferenceEntryLibrary } from "../Libraries";
 import { Listing } from "../Listing";
 import { Library } from "../useLibrary";
-import { LibraryReferencePane } from "./LibraryReferencePane";
+import { LibraryListingsPane } from "./LibraryListingsPane";
 
 export function ReferenceEntryLibraryPane(props: {
   librariesCommander: LibrariesCommander;
@@ -15,7 +15,7 @@ export function ReferenceEntryLibraryPane(props: {
   openEntry: (listing: Listing<ReferenceEntry>) => boolean;
 }): JSX.Element {
   return (
-    <LibraryReferencePane
+    <LibraryListingsPane
       listings={props.library.GetAllListings()}
       defaultItem={ReferenceEntry.Default()}
       listingGroups={[{ groupFn: listing => ({ key: listing.Meta().Path }) }]}

@@ -7,17 +7,17 @@ import { StatBlockComponent } from "../../Components/StatBlock";
 import { GetAlphaSortableLevelString } from "../../Utility/GetAlphaSortableLevelString";
 import { Listing } from "../Listing";
 import { ListingGroup } from "../Components/BuildListingTree";
-import { LibraryReferencePane } from "./LibraryReferencePane";
+import { LibraryListingsPane } from "./LibraryListingsPane";
 import { ListingRow } from "../Components/ListingRow";
 import { Library } from "../useLibrary";
 
-export type PersistentCharacterLibraryReferencePaneProps = {
+export type PersistentCharacterLibraryPaneProps = {
   librariesCommander: LibrariesCommander;
   library: Library<PersistentCharacter>;
 };
 
-export class PersistentCharacterLibraryReferencePane extends React.Component<PersistentCharacterLibraryReferencePaneProps> {
-  constructor(props: PersistentCharacterLibraryReferencePaneProps) {
+export class PersistentCharacterLibraryPane extends React.Component<PersistentCharacterLibraryPaneProps> {
+  constructor(props: PersistentCharacterLibraryPaneProps) {
     super(props);
     linkComponentToObservables(this);
   }
@@ -75,7 +75,7 @@ export class PersistentCharacterLibraryReferencePane extends React.Component<Per
     const listings = this.props.library.GetAllListings();
 
     return (
-      <LibraryReferencePane
+      <LibraryListingsPane
         defaultItem={PersistentCharacter.Default()}
         listings={listings}
         renderListingRow={this.renderListingRow}

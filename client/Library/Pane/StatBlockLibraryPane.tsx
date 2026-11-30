@@ -9,11 +9,11 @@ import { CurrentSettings } from "../../Settings/Settings";
 import { GetAlphaSortableLevelString } from "../../Utility/GetAlphaSortableLevelString";
 import { Listing } from "../Listing";
 import { ListingGroup } from "../Components/BuildListingTree";
-import { LibraryReferencePane } from "./LibraryReferencePane";
+import { LibraryListingsPane } from "./LibraryListingsPane";
 import { ExtraButton, ListingRow } from "../Components/ListingRow";
 import { Library } from "../useLibrary";
 
-export type StatBlockLibraryReferencePaneProps = {
+export type StatBlockLibraryPaneProps = {
   librariesCommander: LibrariesCommander;
   library: Library<StatBlock>;
 };
@@ -29,11 +29,11 @@ interface State {
   previewPosition: { left: number; top: number };
 }
 
-export class StatBlockLibraryReferencePane extends React.Component<
-  StatBlockLibraryReferencePaneProps,
+export class StatBlockLibraryPane extends React.Component<
+  StatBlockLibraryPaneProps,
   State
 > {
-  constructor(props: StatBlockLibraryReferencePaneProps) {
+  constructor(props: StatBlockLibraryPaneProps) {
     super(props);
     this.state = {
       filter: "",
@@ -51,7 +51,7 @@ export class StatBlockLibraryReferencePane extends React.Component<
     const listings = this.props.library.GetAllListings();
 
     return (
-      <LibraryReferencePane
+      <LibraryListingsPane
         defaultItem={StatBlock.Default()}
         listings={listings}
         renderListingRow={this.renderListingRow(CurrentSettings())}

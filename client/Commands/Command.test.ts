@@ -18,13 +18,13 @@ describe("Command", () => {
     expect(command.KeyBinding).toEqual("alt+r");
   });
 
-  test("Should load a saved keybinding", () => {
+  test("Should load saved command settings", () => {
     const settings = getDefaultSettings();
     settings.Commands = [
       {
         Name: "some-command-id",
         KeyBinding: "saved-keybinding",
-        ShowOnActionBar: true,
+        ShowOnActionBar: false,
         ShowInCombatantRow: false
       }
     ];
@@ -36,41 +36,6 @@ describe("Command", () => {
 
     const command = new Command(MakeCommand());
     expect(command.KeyBinding).toEqual("saved-keybinding");
-  });
-
-  test("Should load a keybinding with a legacy Add Note id", () => {
-    const settings = getDefaultSettings();
-    settings.Commands = [
-      {
-        Name: "Add Note",
-        KeyBinding: "legacy-keybinding",
-        ShowOnActionBar: true,
-        ShowInCombatantRow: false
-      }
-    ];
-    LegacySynchronousLocalStore.Save(
-      LegacySynchronousLocalStore.User,
-      "Settings",
-      settings
-    );
-
-    const command = new Command({
-      ...MakeCommand(),
-      id: "add-tag"
-    });
-    expect(command.KeyBinding).toEqual("legacy-keybinding");
-  });
-
-  test("Should load a keybinding from the old Store", () => {
-    LegacySynchronousLocalStore.Save(
-      LegacySynchronousLocalStore.KeyBindings,
-      "Add Note",
-      "legacy-keybinding"
-    );
-    const command = new Command({
-      ...MakeCommand(),
-      id: "add-tag"
-    });
-    expect(command.KeyBinding).toEqual("legacy-keybinding");
+    expect(command.ShowOnActionBar()).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 import * as React from "react";
 import { TrackerViewModel } from "../TrackerViewModel";
 import { useSubscription } from "../Combatant/linkComponentToObservables";
-import { LibraryReferencePanes } from "../Library/ReferencePane/LibraryReferencePanes";
+import { LibraryPane } from "../Library/Pane/LibraryPane";
 import { find } from "lodash";
 import { CombatantDetails } from "../Combatant/CombatantDetails";
 import { useVerticalResizerDrop } from "./VerticalResizer";
@@ -32,7 +32,7 @@ export function LeftColumn(props: {
       ref={useVerticalResizerDrop()}
     >
       {librariesVisible && (
-        <LibraryReferencePanes
+        <LibraryPane
           librariesCommander={props.tracker.LibrariesCommander}
           libraries={props.tracker.Libraries}
         />

@@ -7,12 +7,12 @@ import { NotifyTutorialOfAction } from "../../Tutorial/NotifyTutorialOfAction";
 import { LibraryType, Libraries } from "../Libraries";
 import { LibraryTabs } from "../Components/LibraryTabs";
 import { ReferenceEntryLibraryPane } from "./ReferenceEntryLibraryPane";
-import { EncounterLibraryReferencePane } from "./EncounterLibraryReferencePane";
-import { PersistentCharacterLibraryReferencePane } from "./PersistentCharacterLibraryReferencePane";
-import { SpellLibraryReferencePane } from "./SpellLibraryReferencePane";
-import { StatBlockLibraryReferencePane } from "./StatBlockLibraryReferencePane";
+import { EncounterLibraryPane } from "./EncounterLibraryPane";
+import { PersistentCharacterLibraryPane } from "./PersistentCharacterLibraryPane";
+import { SpellLibraryPane } from "./SpellLibraryPane";
+import { StatBlockLibraryPane } from "./StatBlockLibraryPane";
 
-export interface LibraryReferencePanesProps {
+export interface LibraryPaneProps {
   librariesCommander: LibrariesCommander;
   libraries: Libraries;
 }
@@ -21,10 +21,7 @@ interface State {
   selectedLibrary: LibraryType;
 }
 
-export class LibraryReferencePanes extends React.Component<
-  LibraryReferencePanesProps,
-  State
-> {
+export class LibraryPane extends React.Component<LibraryPaneProps, State> {
   constructor(props) {
     super(props);
     this.state = {
@@ -43,25 +40,25 @@ export class LibraryReferencePanes extends React.Component<
   public render() {
     const libraries: Record<LibraryType, JSX.Element> = {
       StatBlocks: (
-        <StatBlockLibraryReferencePane
+        <StatBlockLibraryPane
           librariesCommander={this.props.librariesCommander}
           library={this.props.libraries.StatBlocks}
         />
       ),
       PersistentCharacters: (
-        <PersistentCharacterLibraryReferencePane
+        <PersistentCharacterLibraryPane
           librariesCommander={this.props.librariesCommander}
           library={this.props.libraries.PersistentCharacters}
         />
       ),
       Encounters: (
-        <EncounterLibraryReferencePane
+        <EncounterLibraryPane
           librariesCommander={this.props.librariesCommander}
           library={this.props.libraries.Encounters}
         />
       ),
       Spells: (
-        <SpellLibraryReferencePane
+        <SpellLibraryPane
           librariesCommander={this.props.librariesCommander}
           library={this.props.libraries.Spells}
         />
@@ -113,7 +110,7 @@ export class LibraryReferencePanes extends React.Component<
             additionalClassNames="button--close"
             fontAwesomeIcon="times"
             onClick={this.hideLibraries}
-            tooltip="Close Library Reference Pane"
+            tooltip="Close Library Pane"
           />
         </div>
         <LibraryTabs

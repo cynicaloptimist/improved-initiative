@@ -13,7 +13,7 @@ import { LibraryFilter } from "../Components/LibraryFilter";
 import { ListingButton } from "../Components/ListingButton";
 import { CurrentSettings } from "../../Settings/Settings";
 
-interface LibraryReferencePaneProps<T extends Listable> {
+interface LibraryListingsPaneProps<T extends Listable> {
   listings: Listing<T>[];
   defaultItem: T;
   renderListingRow: (
@@ -47,13 +47,13 @@ interface State<T extends Listable> {
   previewPosition: { left: number; top: number };
 }
 
-export class LibraryReferencePane<T extends Listable> extends React.Component<
-  LibraryReferencePaneProps<T>,
+export class LibraryListingsPane<T extends Listable> extends React.Component<
+  LibraryListingsPaneProps<T>,
   State<T>
 > {
   private filterCache: FilterCache<Listing<T>>;
 
-  constructor(props: LibraryReferencePaneProps<T>) {
+  constructor(props: LibraryListingsPaneProps<T>) {
     super(props);
     this.state = {
       filter: "",

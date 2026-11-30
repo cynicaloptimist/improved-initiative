@@ -6,27 +6,27 @@ import { TextEnricher } from "../../TextEnricher/TextEnricher";
 import { GetAlphaSortableLevelString } from "../../Utility/GetAlphaSortableLevelString";
 import { Listing } from "../Listing";
 import { ListingGroup } from "../Components/BuildListingTree";
-import { LibraryReferencePane } from "./LibraryReferencePane";
+import { LibraryListingsPane } from "./LibraryListingsPane";
 import { ListingRow } from "../Components/ListingRow";
 import { SpellDetails } from "../Components/SpellDetails";
 import { Library } from "../useLibrary";
 
-export type SpellLibraryReferencePaneProps = {
+export type SpellLibraryPaneProps = {
   librariesCommander: LibrariesCommander;
   library: Library<Spell>;
 };
 
 type SpellListing = Listing<Spell>;
 
-export class SpellLibraryReferencePane extends React.Component<SpellLibraryReferencePaneProps> {
-  constructor(props: SpellLibraryReferencePaneProps) {
+export class SpellLibraryPane extends React.Component<SpellLibraryPaneProps> {
+  constructor(props: SpellLibraryPaneProps) {
     super(props);
     linkComponentToObservables(this);
   }
 
   public render(): JSX.Element {
     return (
-      <LibraryReferencePane
+      <LibraryListingsPane
         listings={this.props.library.GetAllListings()}
         renderListingRow={this.renderListingRow}
         defaultItem={Spell.Default()}
