@@ -10,22 +10,21 @@ import { PromptProps } from "./PendingPrompts";
 
 export function ConditionListingPrompt(
   listing: Listing<Condition>,
-  commander: CombatantCommander
+  commander?: CombatantCommander
 ): PromptProps<Record<string, never>> {
   return {
     autoFocusSelector: ".prompt__close",
     children: <ConditionListing listing={listing} commander={commander} />,
     initialValues: {},
-    onSubmit: () => commander.ApplyCondition(listing.Meta().Name)
+    onSubmit: () => commander?.ApplyCondition(listing.Meta().Name) ?? true
   };
 }
 
 function ConditionListing(props: {
   listing: Listing<Condition>;
-  commander: CombatantCommander;
+  commander?: CombatantCommander;
 }) {
   const [condition, loading] = useAsyncListing(props.listing);
-  const hasTargets = useSubscription(props.commander.HasSelected);
 
   if (loading || !condition) {
     return <p>{loading ? "Loading…" : "Could not load condition."}</p>;
@@ -35,16 +34,21 @@ function ConditionListing(props: {
     <div className="p-condition-reference">
       <div>
         <ReferenceEntryDetails entry={condition} />
-        <SubmitButton
-          text="Apply Condition"
-          disabled={!hasTargets}
-          tooltip={
-            hasTargets
-              ? undefined
-              : "Select a combatant to apply this condition."
-          }
-        />
+        {props.commander && <ApplyConditionButton commander={props.commander} />}
       </div>
     </div>
+  );
+}
+
+function ApplyConditionButton(props: { commander: CombatantCommander }) {
+  const hasTargets = useSubscription(props.commander.HasSelected);
+  return (
+    <SubmitButton
+      text="Apply Condition"
+      disabled={!hasTargets}
+      tooltip={
+        hasTargets ? undefined : "Select a combatant to apply this condition."
+      }
+    />
   );
 }

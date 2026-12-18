@@ -488,6 +488,15 @@ export class LibrariesCommander {
   };
 
   public ReferenceCondition = (conditionName: string): void => {
+    const name = conditionName.toLowerCase();
+    const listing = this.libraries?.Conditions?.GetAllListings().find(
+      condition => condition.Meta().Name?.toLowerCase() === name
+    );
+    if (listing) {
+      this.tracker.PromptQueue.Add(ConditionListingPrompt(listing));
+      return;
+    }
+
     const promptProps = ConditionReferencePrompt(conditionName);
     if (promptProps) {
       this.tracker.PromptQueue.Add(promptProps);

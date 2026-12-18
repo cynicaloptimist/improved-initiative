@@ -106,7 +106,8 @@ export class TrackerViewModel {
       this.LibrariesCommander.ReferenceCondition,
       this.Libraries.Spells.GetAllListings,
       this.LibrariesCommander.GetSpellsByNameRegex,
-      this.rules
+      this.rules,
+      libraries.Conditions.GetAllListings
     );
 
     this.LibrariesCommander.SetLibraries(libraries);

@@ -8,6 +8,7 @@ import { LibrariesContext } from "../Library/Libraries";
 import { Listing } from "../Library/Listing";
 import { DiceRoll } from "../Rules/Dice";
 import { CombatStatsPrompt } from "./CombatStatsPrompt";
+import { ConditionListingPrompt } from "./ConditionListingPrompt";
 import { ConditionReferencePrompt } from "./ConditionReferencePrompt";
 import { LinkInitiativePrompt } from "./LinkInitiativePrompt";
 import { PendingPrompts, PromptProps } from "./PendingPrompts";
@@ -220,13 +221,24 @@ describe("PendingPrompts", () => {
         "combat-stats"
       ],
       [ConditionReferencePrompt("Prone")!, "condition-reference"],
+      [
+        ConditionListingPrompt(
+          CreateReferenceListing({
+            ...Condition.Default(),
+            Name: "Battle Weary",
+            Description: "The target's Speed is reduced."
+          })
+        ),
+        "condition-library-reference"
+      ],
       [SpellPrompt(spellListing), "spell-reference"]
     ]);
 
     expect(
       rendered.container.querySelectorAll("button[type='submit']")
     ).toHaveLength(0);
-    expect(rendered.getAllByRole("button", { name: "Close" })).toHaveLength(3);
+    expect(rendered.getAllByRole("button", { name: "Close" })).toHaveLength(4);
+    expect(rendered.getByText("The target's Speed is reduced.")).toBeTruthy();
   });
 
   test("updates tag suggestions when the Conditions library loads", () => {

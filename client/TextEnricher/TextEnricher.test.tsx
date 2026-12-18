@@ -1,7 +1,9 @@
 import { fireEvent, render } from "@testing-library/react";
 import { act } from "react-dom/test-utils";
+import { Condition } from "../../common/Condition";
 import { Spell } from "../../common/Spell";
 import { concatenatedStringRegex } from "../../common/Toolbox";
+import { CreateReferenceListing } from "../Library/CreateReferenceListing";
 import { Listing } from "../Library/Listing";
 import { DefaultRules } from "../Rules/Rules";
 import { Store } from "../Utility/Store";
@@ -72,6 +74,39 @@ describe("TextEnricher", () => {
       tree.getByText("Test Spell").click();
     });
     expect.assertions(1);
+  });
+
+  test("links newly loaded condition names and keeps bundled fallbacks", () => {
+    const referenceCondition = jest.fn();
+    let conditions: Listing<Condition>[] = [];
+    const textEnricher = new TextEnricher(
+      () => {},
+      () => {},
+      referenceCondition,
+      () => [],
+      () => new RegExp("never-match"),
+      new DefaultRules(),
+      () => conditions
+    );
+    const text = "The target is battle weary (severe) and prone.";
+    const tree = render(textEnricher.EnrichText(text));
+
+    fireEvent.click(tree.getByText("prone"));
+    expect(referenceCondition).toHaveBeenLastCalledWith("prone");
+    expect(tree.queryByText("battle weary (severe)")).toBeNull();
+
+    conditions = [
+      CreateReferenceListing({
+        ...Condition.Default(),
+        Name: "Battle Weary (Severe)"
+      })
+    ];
+    tree.rerender(textEnricher.EnrichText(text));
+
+    fireEvent.click(tree.getByText("battle weary (severe)"));
+    expect(referenceCondition).toHaveBeenLastCalledWith("battle weary (severe)");
+    fireEvent.click(tree.getByText("prone"));
+    expect(referenceCondition).toHaveBeenLastCalledWith("prone");
   });
 
   test("Counter", async () => {
