@@ -7,6 +7,7 @@ import { PendingPrompts } from "../Prompts/PendingPrompts";
 import { InitializeTestSettings } from "../test/InitializeTestSettings";
 import { addCombatantFromStatBlock } from "../test/addCombatant";
 import { TrackerViewModel } from "../TrackerViewModel";
+import { Metrics } from "../Utility/Metrics";
 import { CombatantCommander } from "./CombatantCommander";
 
 describe("CombatantCommander", () => {
@@ -30,6 +31,7 @@ describe("CombatantCommander", () => {
 
   afterEach(() => {
     encounter.ClearEncounter();
+    jest.restoreAllMocks();
   });
 
   test("Apply Damage", () => {
@@ -98,7 +100,47 @@ describe("CombatantCommander", () => {
     );
   });
 
+  test("relinking a combatant preserves the initiative of unselected former group members", () => {
+    for (const [Name, initiative] of [
+      ["Fighter", 6],
+      ["Cleric", 6],
+      ["Scout", 11],
+      ["Dragon", 16]
+    ] as const) {
+      const combatant = addCombatantFromStatBlock(encounter, {
+        ...StatBlock.Default(),
+        Name
+      });
+      combatant.Initiative(initiative);
+    }
+
+    const [fighter, cleric, , dragon] = trackerViewModel.CombatantViewModels();
+    combatantCommander.Select(fighter);
+    combatantCommander.Select(cleric, true);
+    combatantCommander.LinkInitiative();
+
+    combatantCommander.Select(fighter);
+    combatantCommander.Select(dragon, true);
+    combatantCommander.LinkInitiative();
+
+    const newGroup = fighter.Combatant.InitiativeGroup();
+    expect(newGroup).toBeTruthy();
+    expect(dragon.Combatant.InitiativeGroup()).toBe(newGroup);
+    expect(cleric.Combatant.InitiativeGroup()).toBeNull();
+
+    const initiativeOrder = encounter
+      .Combatants()
+      .map(c => [c.DisplayName(), c.Initiative()]);
+    expect(initiativeOrder).toEqual([
+      ["Dragon", 16],
+      ["Fighter", 16],
+      ["Scout", 11],
+      ["Cleric", 6]
+    ]);
+  });
+
   test("rerolls the original dice expression", () => {
+    const trackEvent = jest.spyOn(Metrics, "TrackEvent").mockImplementation();
     const random = jest
       .spyOn(Math, "random")
       .mockReturnValueOnce(0)
@@ -131,8 +173,40 @@ describe("CombatantCommander", () => {
           roll => roll.textContent
         )
       ).toEqual(["6", "6"]);
+      expect(trackEvent.mock.calls).toEqual([
+        [
+          Metrics.Event.DiceRolled,
+          { expression: "2d6+3", result: "[1,2] + 3 = 6" }
+        ],
+        [
+          Metrics.Event.DiceRolled,
+          { expression: "2d6+3", result: "[6,6] + 3 = 15" }
+        ]
+      ]);
     } finally {
       random.mockRestore();
     }
+  });
+
+  test("records the selected roll mode", () => {
+    const trackEvent = jest.spyOn(Metrics, "TrackEvent").mockImplementation();
+    jest
+      .spyOn(Math, "random")
+      .mockReturnValueOnce((10 - 0.5) / 20)
+      .mockReturnValue(0.999999);
+    combatantCommander.RollDice("1d20 + 2");
+    const rendered = render(
+      React.createElement(PendingPrompts, {
+        promptsAndIds: trackerViewModel.PromptQueue.GetPrompts(),
+        removePrompt: jest.fn()
+      })
+    );
+
+    fireEvent.click(rendered.getByRole("button", { name: "Apply advantage" }));
+
+    expect(trackEvent).toHaveBeenLastCalledWith(Metrics.Event.DiceRolled, {
+      expression: "adv:1d20+2",
+      result: "[10,20]a + 2 = 22"
+    });
   });
 });

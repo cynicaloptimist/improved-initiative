@@ -1,16 +1,26 @@
 import * as React from "react";
 import { useState } from "react";
 import { Listable } from "../../../common/Listable";
+import { ReferenceEntry } from "../../../common/ReferenceEntry";
 import { PersistentCharacter } from "../../../common/PersistentCharacter";
 import { SavedEncounter } from "../../../common/SavedEncounter";
 import { Spell } from "../../../common/Spell";
 import { StatBlock } from "../../../common/StatBlock";
+import { probablyUniqueString } from "../../../common/Toolbox";
 import { SavedEncounterEditor } from "../../StatBlockEditor/SavedEncounterEditor";
 import { SpellEditor } from "../../StatBlockEditor/SpellEditor";
 import { StatBlockEditor } from "../../StatBlockEditor/StatBlockEditor";
-import { GetDefaultForLibrary, LibraryType } from "../Libraries";
+import { ReferenceEntryEditor } from "../Components/ReferenceEntryEditor";
+import {
+  GetDefaultForLibrary,
+  IsReferenceEntryLibrary,
+  LibraryType,
+  ReferenceEntryNames
+} from "../Libraries";
 import { Listing } from "../Listing";
 import { LibraryManagerProps } from "./LibraryManager";
+import { GetListingManagementPolicy } from "../ListingManagementPolicy";
+import { ActiveLibrary } from "./ActiveLibrary";
 
 type EditorViewProps = LibraryManagerProps & {
   editorTypeAndTarget: [LibraryType, Listing<Listable>];
@@ -30,8 +40,25 @@ export function EditorView(props: EditorViewProps) {
     return <div>{"Loading " + editorTarget.Meta().Name}</div>;
   }
 
+  const policy = GetListingManagementPolicy(editorType, editorTarget.Origin);
+  const saveDraft = (item: Listable) => {
+    const library = ActiveLibrary(props.libraries, editorType);
+    return policy.edit === "copy"
+      ? library.SaveNewListing({ ...item, Id: probablyUniqueString() })
+      : library.SaveEditedListing(editorTarget, item);
+  };
+  const saveAndClose = (item: Listable) => {
+    saveDraft(item);
+    props.closeEditor();
+  };
+
   if (editorType === "StatBlocks") {
-    return RenderStatBlockEditor(editorTarget, loadedTarget, props);
+    return RenderStatBlockEditor(
+      editorTarget,
+      loadedTarget,
+      props,
+      saveAndClose
+    );
   }
 
   if (editorType === "PersistentCharacters") {
@@ -39,11 +66,45 @@ export function EditorView(props: EditorViewProps) {
   }
 
   if (editorType === "Spells") {
-    return RenderSpellEditor(editorTarget, loadedTarget, props);
+    return (
+      <SpellEditor
+        spell={loadedTarget as Spell}
+        onSave={saveAndClose}
+        onDelete={props.libraries.Spells.DeleteListing}
+        onClose={props.closeEditor}
+      />
+    );
+  }
+  if (IsReferenceEntryLibrary(editorType)) {
+    const entry = loadedTarget as ReferenceEntry;
+    return (
+      <ReferenceEntryEditor
+        libraryType={editorType}
+        entry={
+          policy.edit === "copy"
+            ? {
+                ...ReferenceEntry.Default(),
+                Name: `${entry.Name} (Copy)`,
+                Description: entry.Description
+              }
+            : entry
+        }
+        title={policy.copyTitle ?? `Edit ${ReferenceEntryNames[editorType]}`}
+        library={props.libraries[editorType]}
+        onSave={saveDraft}
+        onClose={props.closeEditor}
+      />
+    );
   }
 
   if (editorType === "Encounters") {
-    return RenderSavedEncounterEditor(editorTarget, loadedTarget, props);
+    return (
+      <SavedEncounterEditor
+        savedEncounter={loadedTarget as SavedEncounter}
+        onSave={saveAndClose}
+        onClose={props.closeEditor}
+      />
+    );
   }
 
   return <div>No editor for {editorTarget.Meta().Name}</div>;
@@ -52,22 +113,16 @@ export function EditorView(props: EditorViewProps) {
 function RenderStatBlockEditor(
   editorTarget: Listing<Listable>,
   loadedTarget: Listable,
-  props: EditorViewProps
+  props: EditorViewProps,
+  onSave: (statBlock: StatBlock) => void
 ) {
-  const statBlockListing = editorTarget as Listing<StatBlock>;
   return (
     <StatBlockEditor
       statBlock={loadedTarget as StatBlock}
       editorTarget="library"
-      onSave={newStatBlock => {
-        props.libraries.StatBlocks.SaveEditedListing(
-          statBlockListing,
-          newStatBlock
-        );
-        props.closeEditor();
-      }}
+      onSave={onSave}
       onDelete={() => {
-        props.libraries.StatBlocks.DeleteListing(statBlockListing.Meta().Id);
+        props.libraries.StatBlocks.DeleteListing(editorTarget.Meta().Id);
         props.closeEditor();
       }}
       onSaveAsCharacter={statBlock => {
@@ -112,52 +167,6 @@ function RenderPersistentCharacterEditor(
         props.closeEditor();
       }}
       currentListings={props.libraries.PersistentCharacters.GetAllListings()}
-      onClose={props.closeEditor}
-    />
-  );
-}
-
-function RenderSpellEditor(
-  editorTarget: Listing<Listable>,
-  loadedTarget: Listable,
-  props: EditorViewProps
-) {
-  const spellListing = editorTarget as Listing<Spell>;
-  const spell = loadedTarget as Spell;
-
-  return (
-    <SpellEditor
-      spell={spell}
-      onSave={spell => {
-        props.libraries.Spells.SaveEditedListing(spellListing, spell);
-        props.closeEditor();
-      }}
-      onDelete={spellId => {
-        props.libraries.Spells.DeleteListing(spellId);
-        props.closeEditor();
-      }}
-      onClose={props.closeEditor}
-    />
-  );
-}
-
-function RenderSavedEncounterEditor(
-  editorTarget: Listing<Listable>,
-  loadedTarget: Listable,
-  props: EditorViewProps
-) {
-  const savedEncounterListing = editorTarget as Listing<SavedEncounter>;
-  const savedEncounter = loadedTarget as SavedEncounter;
-  return (
-    <SavedEncounterEditor
-      savedEncounter={savedEncounter}
-      onSave={updatedEncounter => {
-        props.libraries.Encounters.SaveEditedListing(
-          savedEncounterListing,
-          updatedEncounter
-        );
-        props.closeEditor();
-      }}
       onClose={props.closeEditor}
     />
   );

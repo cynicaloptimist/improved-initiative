@@ -1,5 +1,5 @@
 import { Listable } from "../../../common/Listable";
-import { LibraryType, Libraries } from "../Libraries";
+import { IsReferenceEntryLibrary, LibraryType, Libraries } from "../Libraries";
 import { Library } from "../useLibrary";
 
 export function ActiveLibrary(
@@ -17,6 +17,9 @@ export function ActiveLibrary(
   }
   if (libraryType === "Spells") {
     return libraries.Spells;
+  }
+  if (IsReferenceEntryLibrary(libraryType)) {
+    return libraries[libraryType];
   }
 
   return null;

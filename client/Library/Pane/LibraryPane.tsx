@@ -2,16 +2,17 @@ import * as React from "react";
 import { LibrariesCommander } from "../../Commands/LibrariesCommander";
 import { Button } from "../../Components/Button";
 import { Info } from "../../Components/Info";
-import { Tabs } from "../../Components/Tabs";
 import { env } from "../../Environment";
 import { NotifyTutorialOfAction } from "../../Tutorial/NotifyTutorialOfAction";
-import { LibraryFriendlyNames, LibraryType, Libraries } from "../Libraries";
-import { EncounterLibraryReferencePane } from "./EncounterLibraryReferencePane";
-import { PersistentCharacterLibraryReferencePane } from "./PersistentCharacterLibraryReferencePane";
-import { SpellLibraryReferencePane } from "./SpellLibraryReferencePane";
-import { StatBlockLibraryReferencePane } from "./StatBlockLibraryReferencePane";
+import { LibraryType, Libraries } from "../Libraries";
+import { LibraryTabs } from "../Components/LibraryTabs";
+import { ReferenceEntryLibraryPane } from "./ReferenceEntryLibraryPane";
+import { EncounterLibraryPane } from "./EncounterLibraryPane";
+import { PersistentCharacterLibraryPane } from "./PersistentCharacterLibraryPane";
+import { SpellLibraryPane } from "./SpellLibraryPane";
+import { StatBlockLibraryPane } from "./StatBlockLibraryPane";
 
-export interface LibraryReferencePanesProps {
+export interface LibraryPaneProps {
   librariesCommander: LibrariesCommander;
   libraries: Libraries;
 }
@@ -20,10 +21,7 @@ interface State {
   selectedLibrary: LibraryType;
 }
 
-export class LibraryReferencePanes extends React.Component<
-  LibraryReferencePanesProps,
-  State
-> {
+export class LibraryPane extends React.Component<LibraryPaneProps, State> {
   constructor(props) {
     super(props);
     this.state = {
@@ -42,28 +40,53 @@ export class LibraryReferencePanes extends React.Component<
   public render() {
     const libraries: Record<LibraryType, JSX.Element> = {
       StatBlocks: (
-        <StatBlockLibraryReferencePane
+        <StatBlockLibraryPane
           librariesCommander={this.props.librariesCommander}
           library={this.props.libraries.StatBlocks}
         />
       ),
       PersistentCharacters: (
-        <PersistentCharacterLibraryReferencePane
+        <PersistentCharacterLibraryPane
           librariesCommander={this.props.librariesCommander}
           library={this.props.libraries.PersistentCharacters}
         />
       ),
       Encounters: (
-        <EncounterLibraryReferencePane
+        <EncounterLibraryPane
           librariesCommander={this.props.librariesCommander}
           library={this.props.libraries.Encounters}
         />
       ),
       Spells: (
-        <SpellLibraryReferencePane
+        <SpellLibraryPane
           librariesCommander={this.props.librariesCommander}
           library={this.props.libraries.Spells}
         />
+      ),
+      Conditions: (
+        <ReferenceEntryLibraryPane
+          key="Conditions"
+          libraryType="Conditions"
+          librariesCommander={this.props.librariesCommander}
+          library={this.props.libraries.Conditions}
+          openEntry={this.props.librariesCommander.ReferenceConditionListing}
+        />
+      ),
+      Glossary: (
+        <>
+          {this.props.libraries.GlossaryReferenceStatus === "loading" && (
+            <p role="status">Loading Open5e glossary…</p>
+          )}
+          {this.props.libraries.GlossaryReferenceStatus === "unavailable" && (
+            <p role="status">Open5e glossary entries are unavailable.</p>
+          )}
+          <ReferenceEntryLibraryPane
+            libraryType="Glossary"
+            librariesCommander={this.props.librariesCommander}
+            library={this.props.libraries.Glossary}
+            openEntry={this.props.librariesCommander.ReferenceGlossaryListing}
+          />
+        </>
       )
     };
 
@@ -87,13 +110,12 @@ export class LibraryReferencePanes extends React.Component<
             additionalClassNames="button--close"
             fontAwesomeIcon="times"
             onClick={this.hideLibraries}
-            tooltip="Close Library Reference Pane"
+            tooltip="Close Library Pane"
           />
         </div>
-        <Tabs
-          optionNamesById={LibraryFriendlyNames}
+        <LibraryTabs
           onChoose={this.selectLibrary}
-          selected={this.state.selectedLibrary}
+          activeTab={this.state.selectedLibrary}
         />
         {selectedLibrary}
       </div>
@@ -106,7 +128,9 @@ function LibraryHeader(props: { selectedLibrary: LibraryType }) {
     StatBlocks: "Add Combatants",
     PersistentCharacters: "Add Combatants",
     Encounters: "Load Encounters",
-    Spells: "Reference Spells"
+    Spells: "Reference Spells",
+    Conditions: "Reference Conditions",
+    Glossary: "Glossary"
   };
 
   const libraryInfos: Record<LibraryType, string | null> = {
@@ -116,7 +140,9 @@ function LibraryHeader(props: { selectedLibrary: LibraryType }) {
       "Each Character can each only be added to an Encounter once, and they will be persistent across different Encounters.",
     Encounters:
       "Loading an Encounter adds all of the Combatants saved in it. Characters who are already present are not duplicated.",
-    Spells: null
+    Spells: null,
+    Conditions: null,
+    Glossary: null
   };
 
   const hasAccountSync = env.HasStorage;

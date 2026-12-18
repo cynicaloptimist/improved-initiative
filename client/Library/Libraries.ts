@@ -4,6 +4,8 @@ import axios from "axios";
 import * as _ from "lodash";
 
 import { Spell } from "../../common/Spell";
+import { Condition } from "../../common/Condition";
+import { ReferenceEntry } from "../../common/ReferenceEntry";
 import { StatBlock } from "../../common/StatBlock";
 import { Account } from "../Account/Account";
 import { AccountClient } from "../Account/AccountClient";
@@ -17,6 +19,9 @@ import {
   ImportOpen5eV2StatBlock
 } from "../Importers/Open5eImporter";
 import { Settings } from "../../common/Settings";
+import { Listing } from "./Listing";
+import { useReferenceConditions } from "./LoadReferenceConditions";
+import { CreateReferenceListing } from "./CreateReferenceListing";
 
 export type UpdatePersistentCharacter = (
   persistentCharacterId: string,
@@ -27,17 +32,32 @@ export const LibraryFriendlyNames = {
   StatBlocks: "Creatures",
   PersistentCharacters: "Characters",
   Encounters: "Encounters",
-  Spells: "Spells"
+  Spells: "Spells",
+  Conditions: "Conditions",
+  Glossary: "Glossary"
 };
 
 export const LibraryStoreNames: Record<LibraryType, string> = {
   StatBlocks: Store.StatBlocks,
   PersistentCharacters: Store.PersistentCharacters,
   Encounters: Store.SavedEncounters,
-  Spells: Store.Spells
+  Spells: Store.Spells,
+  Conditions: Store.Conditions,
+  Glossary: Store.Glossary
 };
 
 export type LibraryType = keyof typeof LibraryFriendlyNames;
+export const ReferenceEntryNames = {
+  Conditions: "Condition",
+  Glossary: "Glossary Entry"
+};
+export type ReferenceEntryLibrary = keyof typeof ReferenceEntryNames;
+
+export function IsReferenceEntryLibrary(
+  library: LibraryType
+): library is ReferenceEntryLibrary {
+  return library === "Conditions" || library === "Glossary";
+}
 
 export function GetDefaultForLibrary(libraryType: LibraryType): Listable {
   if (libraryType === "StatBlocks") {
@@ -52,6 +72,9 @@ export function GetDefaultForLibrary(libraryType: LibraryType): Listable {
   if (libraryType === "Spells") {
     return Spell.Default();
   }
+  if (IsReferenceEntryLibrary(libraryType)) {
+    return ReferenceEntry.Default();
+  }
 
   return null;
 }
@@ -61,6 +84,9 @@ export interface Libraries {
   StatBlocks: Library<StatBlock>;
   Encounters: Library<SavedEncounter>;
   Spells: Library<Spell>;
+  Conditions: Library<Condition>;
+  Glossary: Library<ReferenceEntry>;
+  GlossaryReferenceStatus: "loading" | "ready" | "unavailable";
 }
 
 function dummyLibrary<T extends Listable>(): Library<T> {
@@ -79,7 +105,10 @@ export const LibrariesContext = React.createContext<Libraries>({
   StatBlocks: dummyLibrary(),
   Encounters: dummyLibrary(),
   PersistentCharacters: dummyLibrary(),
-  Spells: dummyLibrary()
+  Spells: dummyLibrary(),
+  Conditions: dummyLibrary(),
+  Glossary: dummyLibrary(),
+  GlossaryReferenceStatus: "loading"
 });
 
 export function useLibraries(
@@ -137,11 +166,39 @@ export function useLibraries(
     getSearchHint: Spell.GetSearchHint
   });
 
+  const customConditions = useLibrary(Store.Conditions, "conditions", {
+    createEmptyListing: Condition.Default,
+    accountSave: accountClient.SaveCondition,
+    accountDelete: accountClient.DeleteCondition,
+    getFilterDimensions: Condition.GetFilterDimensions,
+    getSearchHint: Condition.GetSearchHint,
+    editById: true
+  });
+  const referenceConditions = useReferenceConditions();
+  const customGlossary = useLibrary(Store.Glossary, "glossary", {
+    createEmptyListing: ReferenceEntry.Default,
+    accountSave: accountClient.SaveGlossaryEntry,
+    accountDelete: accountClient.DeleteGlossaryEntry,
+    getFilterDimensions: ReferenceEntry.GetFilterDimensions,
+    getSearchHint: ReferenceEntry.GetSearchHint,
+    editById: true
+  });
+  const [referenceGlossary, setReferenceGlossary] = React.useState<
+    Listing<ReferenceEntry>[] | null
+  >(null);
+
   const libraries: Libraries = {
     StatBlocks,
     PersistentCharacters,
     Encounters,
-    Spells
+    Spells,
+    Conditions: withReferenceListings(customConditions, referenceConditions),
+    Glossary: withReferenceListings(customGlossary, referenceGlossary ?? []),
+    GlossaryReferenceStatus: !referenceGlossary
+      ? "loading"
+      : referenceGlossary.length
+      ? "ready"
+      : "unavailable"
   };
 
   React.useEffect(() => {
@@ -156,7 +213,55 @@ export function useLibraries(
     );
   }, []);
 
+  React.useEffect(() => {
+    let active = true;
+    loadReferenceGlossary().then(entries => {
+      if (active) {
+        setReferenceGlossary(entries);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return libraries;
+}
+
+function withReferenceListings(
+  customLibrary: Library<ReferenceEntry>,
+  referenceListings: Listing<ReferenceEntry>[]
+): Library<ReferenceEntry> {
+  return {
+    ...customLibrary,
+    GetAllListings: () => [
+      ...referenceListings,
+      ..._.uniqBy(
+        _.orderBy(
+          customLibrary.GetAllListings(),
+          [
+            listing => listing.Meta().LastUpdateMs,
+            listing => listing.Origin === "account"
+          ],
+          ["desc", "desc"]
+        ),
+        listing => listing.Meta().Id
+      )
+    ]
+  };
+}
+
+async function loadReferenceGlossary(): Promise<Listing<ReferenceEntry>[]> {
+  try {
+    const { data } = await axios.get<
+      (ReferenceEntry & { SearchAliases?: string })[]
+    >("/open5e-glossary/", { timeout: 12000 });
+    return data.map(({ SearchAliases, ...entry }) =>
+      CreateReferenceListing(entry, SearchAliases)
+    );
+  } catch {
+    return [];
+  }
 }
 
 async function preloadStatBlocks(
@@ -267,6 +372,12 @@ const handleAccountSync = (
 
   if (account.spells) {
     libraries.Spells.AddListings(account.spells, "account");
+  }
+  if (account.conditions) {
+    libraries.Conditions.AddListings(account.conditions, "account");
+  }
+  if (account.glossary) {
+    libraries.Glossary.AddListings(account.glossary, "account");
   }
 
   if (account.encounters) {

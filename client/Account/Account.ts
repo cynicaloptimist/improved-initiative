@@ -7,5 +7,7 @@ export interface Account {
   playercharacters: ListingMeta[];
   persistentcharacters: ListingMeta[];
   spells: ListingMeta[];
+  conditions?: ListingMeta[];
+  glossary?: ListingMeta[];
   encounters: ListingMeta[];
 }

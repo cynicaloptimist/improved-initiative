@@ -8,7 +8,8 @@ import { EndOfTurn, StartOfTurn, Tag } from "../Combatant/Tag";
 import { linkComponentToObservables } from "../Combatant/linkComponentToObservables";
 import { Button, SubmitButton } from "../Components/Button";
 import { Encounter } from "../Encounter/Encounter";
-import { Conditions2025 } from "../Rules/Conditions";
+import { LibrariesContext } from "../Library/Libraries";
+import { GetConditionNames } from "../Library/LoadReferenceConditions";
 import { EnumToggle } from "../StatBlockEditor/EnumToggle";
 import { AutocompleteTextInput } from "../StatBlockEditor/components/AutocompleteTextInput";
 import { Metrics } from "../Utility/Metrics";
@@ -18,6 +19,8 @@ interface TagPromptProps {
   targetDisplayNames: string;
   combatantNamesById: { [id: string]: string };
   encounterIsActive: () => boolean;
+  initialConditionName?: string;
+  availableConditionNames?: string[];
 }
 
 interface TagPromptState {
@@ -28,6 +31,9 @@ export class TagPromptComponent extends React.Component<
   TagPromptProps,
   TagPromptState
 > {
+  public static contextType = LibrariesContext;
+  public context: React.ContextType<typeof LibrariesContext>;
+
   constructor(props) {
     super(props);
     this.state = {
@@ -38,21 +44,33 @@ export class TagPromptComponent extends React.Component<
 
   public render() {
     const encounterIsActive = this.props.encounterIsActive();
-    const autoCompleteOptions = _.keys(Conditions2025).concat(
+    const conditionNames =
+      this.props.availableConditionNames ??
+      GetConditionNames(this.context.Conditions.GetAllListings());
+    const autoCompleteOptions = conditionNames.concat(
       _.values(this.props.combatantNamesById)
     );
     return (
       <>
         <div className="add-tag">
           <div>
-            <label className="add-tag__label" htmlFor="tagText">
-              Add a tag to {this.props.targetDisplayNames}
-            </label>
-            <AutocompleteTextInput
-              fieldName="tagText"
-              options={autoCompleteOptions}
-              autoFocus
-            />
+            {this.props.initialConditionName ? (
+              <span className="add-tag__label">
+                Apply {this.props.initialConditionName} to{" "}
+                {this.props.targetDisplayNames}
+              </span>
+            ) : (
+              <>
+                <label className="add-tag__label" htmlFor="tagText">
+                  Add a tag to {this.props.targetDisplayNames}
+                </label>
+                <AutocompleteTextInput
+                  fieldName="tagText"
+                  options={autoCompleteOptions}
+                  autoFocus
+                />
+              </>
+            )}
             <Field name="tagHidden">
               {(fieldApi: FieldProps) => {
                 if (fieldApi.field.value == true) {
@@ -90,7 +108,9 @@ export class TagPromptComponent extends React.Component<
           {this.state.advancedMode &&
             this.renderAdvancedFields(encounterIsActive)}
         </div>
-        <SubmitButton />
+        <SubmitButton
+          text={this.props.initialConditionName ? "Apply Condition" : undefined}
+        />
       </>
     );
   }
@@ -148,7 +168,8 @@ export interface TagModel {
 export function TagPrompt(
   encounter: Encounter,
   targetCombatants: Combatant[],
-  logEvent: (message: string) => void
+  logEvent: (message: string) => void,
+  initialConditionName?: string
 ): PromptProps<TagModel> {
   const activeCombatantId = encounter.EncounterFlow.ActiveCombatant()
     ? encounter.EncounterFlow.ActiveCombatant().Id
@@ -158,7 +179,7 @@ export function TagPrompt(
 
   return {
     initialValues: {
-      tagText: "",
+      tagText: initialConditionName || "",
       tagTimingId: activeCombatantId,
       tagTiming: StartOfTurn,
       tagDuration: 1,
@@ -167,6 +188,7 @@ export function TagPrompt(
     },
     children: (
       <TagPromptComponent
+        initialConditionName={initialConditionName}
         combatantNamesById={combatantNamesById}
         targetDisplayNames={targetCombatants
           .map(t => t.DisplayName())
@@ -229,6 +251,6 @@ export function TagPrompt(
 
       return true;
     },
-    autoFocusSelector: "input"
+    autoFocusSelector: initialConditionName ? 'button[type="submit"]' : "input"
   };
 }

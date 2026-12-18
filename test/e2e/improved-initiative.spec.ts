@@ -169,6 +169,244 @@ test("autosave restores encounter state after Tracker reloads", async ({
   await expect(activeTrackerCombatant(page)).toHaveText(activeName);
 });
 
+test("Reference conditions use Open5e and can be applied to a combatant", async ({
+  page
+}) => {
+  await page.route("**/open5e-conditions/", route =>
+    route.fulfill({
+      json: [
+        {
+          Id: "reference-condition-prone",
+          Version: "test",
+          Name: "Prone",
+          Path: "",
+          Description: "Condition text returned by Open5e.",
+          Source: "Open5e · SRD 5.2"
+        }
+      ]
+    })
+  );
+  await openTracker(page);
+  await addCombatant(page, "Aster", 20, 15, 5);
+  await trackerCombatant(page, "Aster").locator(".combatant__name").click();
+  await openConditions(page);
+
+  const library = page.locator(".libraries");
+  await expect(library.getByText("Prone", { exact: true })).toBeVisible();
+  await expect(library.getByText("Blinded", { exact: true })).toHaveCount(0);
+  await library.getByText("Prone", { exact: true }).click();
+  const details = page.locator(".p-condition-reference");
+  await expect(details).toContainText("Condition text returned by Open5e.");
+  await details.getByRole("button", { name: "Apply Condition" }).click();
+  const tagPrompt = page.locator(".prompt").filter({
+    has: page.locator(".add-tag")
+  });
+  await expect(tagPrompt).toContainText("Apply Prone to Aster");
+  await tagPrompt.getByRole("button", { name: "Apply Condition" }).click();
+  await expect(trackerCombatant(page, "Aster")).toContainText("Prone");
+});
+
+test("Conditions fall back to bundled definitions and manage custom entries", async ({
+  page
+}) => {
+  await page.route("**/open5e-conditions/", route =>
+    route.fulfill({ status: 502 })
+  );
+  await openTracker(page);
+  await openConditions(page);
+  const library = page.locator(".libraries");
+  const proneRow = library.locator(".c-listing").filter({
+    has: page.getByText("Prone", { exact: true })
+  });
+  await proneRow.locator(".c-listing-preview").hover({ force: true });
+  const preview = library.locator(".c-overlay .c-reference-entry-details");
+  await expect(preview).toContainText("Restricted Movement");
+  await expect(preview.locator("ul")).toHaveCSS("margin-inline-start", "8px");
+  await expect(preview.locator("li").first()).toHaveCSS(
+    "list-style-type",
+    "disc"
+  );
+  await expect(preview.locator("li").first()).toHaveCSS("display", "list-item");
+  await expect
+    .poll(async () => (await preview.boundingBox())?.width ?? Infinity)
+    .toBeLessThanOrEqual(300);
+  await library.getByPlaceholder("Filter...").hover();
+  await library.getByText("Prone", { exact: true }).click();
+  const details = page.locator(".p-condition-reference");
+  await expect(details).toContainText("Bundled rules");
+  await expect(details.locator("ul")).toHaveCSS(
+    "margin-inline-start",
+    /[1-9]\d*px/
+  );
+  await expect(details.locator("li").first()).toHaveCSS(
+    "list-style-type",
+    "disc"
+  );
+  await expect(details.locator("li").first()).toHaveCSS("display", "list-item");
+  await details
+    .locator("..")
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
+
+  await library.getByRole("button", { name: "Manage Conditions" }).click();
+  const manager = page.locator(".c-library-manager");
+  const referenceProne = manager.locator(".c-listing").filter({
+    has: page.getByText("Prone", { exact: true })
+  });
+  await referenceProne.getByText("Prone", { exact: true }).click();
+  await expect(manager.getByRole("button", { name: /Move$/ })).toHaveClass(
+    /c-button--disabled/
+  );
+  await expect(manager.getByRole("button", { name: /Delete$/ })).toHaveClass(
+    /c-button--disabled/
+  );
+  await manager.getByRole("button", { name: /Copy$/ }).click();
+  await expect(manager.getByLabel("Name", { exact: true })).toHaveValue(
+    "Prone (Copy)"
+  );
+  await manager.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(referenceProne).toBeVisible();
+  await expect(
+    manager.getByText("Prone (Copy)", { exact: true })
+  ).toBeVisible();
+
+  await manager.getByRole("button", { name: "New Condition" }).click();
+  await manager.getByLabel("Name", { exact: true }).fill("Dazed");
+  await manager.getByLabel("Description").fill("A custom condition.");
+  await manager.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(manager.getByText("Dazed", { exact: true })).toBeVisible();
+  await page.reload();
+  await trackerReady(page);
+  await openConditions(page);
+  await library.getByRole("button", { name: "Manage Conditions" }).click();
+  await manager.getByText("Dazed", { exact: true }).click();
+  await expect(manager.getByText("A custom condition.")).toBeVisible();
+  await manager.getByRole("button", { name: /Edit$/ }).click();
+  await manager.getByLabel("Name", { exact: true }).fill("Rattled");
+  await manager.getByRole("button", { name: "Save", exact: true }).click();
+  const row = manager.locator(".c-listing").filter({ hasText: "Rattled" });
+  await row.getByText("Rattled", { exact: true }).click();
+  await manager.getByRole("button", { name: /Delete$/ }).click();
+  await manager.getByRole("button", { name: /Delete All$/ }).click();
+  await expect(row).toHaveCount(0);
+});
+
+test("Glossary finds reference rules by alias and saves custom entries", async ({
+  page
+}) => {
+  await page.route("**/open5e-glossary/", route =>
+    route.fulfill({
+      json: [
+        {
+          Id: "reference-rule-srd-2024_combat_the-order-of-combat",
+          Version: "test",
+          Name: "The Order of Combat",
+          Path: "",
+          Description: [
+            "Combat takes place in rounds, and each combatant takes a turn during each round.",
+            "- Each round has several turns.",
+            ...Array.from({ length: 30 }, (_, index) => `Round ${index + 1}`),
+            "End of the combat reference."
+          ].join("\n\n"),
+          Source: "Open5e · SRD 5.2 (2024)",
+          SearchAliases: "Initiative Surprise"
+        },
+        {
+          Id: "reference-rule-srd_actions-in-combat_ready",
+          Version: "test",
+          Name: "Ready",
+          Path: "",
+          Description: "Choose a trigger for your action.",
+          Source: "Open5e · SRD 5.1 (2014)"
+        },
+        {
+          Id: "reference-rule-srd-2024_combat_cover",
+          Version: "test",
+          Name: "Cover",
+          Path: "",
+          Description: "|Degree|Benefit|\n|---|---|\n|Half|+2 bonus|",
+          Source: "Open5e · SRD 5.2 (2024)"
+        }
+      ]
+    })
+  );
+  await openTracker(page);
+  const library = page.locator(".libraries");
+  const openGlossary = async () => {
+    await library
+      .getByRole("button", { name: "Reference", exact: true })
+      .click();
+    await library
+      .getByRole("button", { name: "Glossary", exact: true })
+      .click();
+  };
+  await openGlossary();
+  const filter = library.getByPlaceholder("Filter...");
+  await filter.fill("initiative");
+  await expect(library.getByText("Ready", { exact: true })).toHaveCount(0);
+  const combatRule = library.locator(".c-listing").filter({
+    has: page.getByText("The Order of Combat", { exact: true })
+  });
+  await combatRule.locator(".c-listing-preview").hover({ force: true });
+  const preview = library.locator(".c-overlay .c-reference-entry-details");
+  await expect(preview.locator("ul")).toHaveCSS("margin-inline-start", "8px");
+  await expect(preview.locator("li")).toHaveCSS("list-style-type", "disc");
+  await expect(preview.locator("li")).toHaveCSS("display", "list-item");
+  const lastParagraph = preview.getByText("End of the combat reference.", {
+    exact: true
+  });
+  await expect(lastParagraph).toBeAttached();
+  await expect
+    .poll(async () => (await preview.boundingBox())?.width ?? Infinity)
+    .toBeLessThanOrEqual(300);
+  await expect(lastParagraph).not.toBeInViewport();
+  await preview.hover();
+  await page.mouse.wheel(0, 1000);
+  await expect(lastParagraph).toBeInViewport();
+  await filter.hover();
+  await expect(preview).toBeHidden();
+  await library.getByText("The Order of Combat", { exact: true }).click();
+  const prompt = page.locator(".p-glossary-reference");
+  await expect(prompt).toContainText("SRD 5.2 (2024)");
+  await prompt
+    .locator("..")
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
+  await filter.fill("");
+  await library.getByText("Cover", { exact: true }).click();
+  await expect(prompt.locator("li")).toContainText("+2 bonus");
+  await prompt
+    .locator("..")
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
+  await library.getByText("Ready", { exact: true }).click();
+  await expect(prompt).toContainText("SRD 5.1 (2014)");
+  await prompt
+    .locator("..")
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
+
+  await library.getByRole("button", { name: "Manage Glossary" }).click();
+  const manager = page.locator(".c-library-manager");
+  await manager.getByRole("button", { name: "New Glossary Entry" }).click();
+  await manager.getByLabel("Name", { exact: true }).fill("House Rule");
+  await manager.getByLabel("Description").fill("Our table's rule.");
+  await manager.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(manager.getByText("House Rule", { exact: true })).toBeVisible();
+  await page.reload();
+  await trackerReady(page);
+  await openGlossary();
+  await expect(library.getByText("House Rule", { exact: true })).toBeVisible();
+});
+
+async function openConditions(page: Page) {
+  const library = page.locator(".libraries");
+  await library.getByRole("button", { name: "Reference", exact: true }).click();
+  await library
+    .getByRole("button", { name: "Conditions", exact: true })
+    .click();
+}
+
 async function blockExternalRequests(context: BrowserContext) {
   await context.route(
     url => url.protocol.startsWith("http") && url.origin !== baseURL,

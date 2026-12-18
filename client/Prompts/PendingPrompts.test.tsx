@@ -1,15 +1,20 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/react";
 import * as React from "react";
 
+import { Condition } from "../../common/Condition";
 import { Spell } from "../../common/Spell";
+import { CreateReferenceListing } from "../Library/CreateReferenceListing";
+import { LibrariesContext } from "../Library/Libraries";
 import { Listing } from "../Library/Listing";
-import { RollResult } from "../Rules/RollResult";
+import { DiceRoll } from "../Rules/Dice";
 import { CombatStatsPrompt } from "./CombatStatsPrompt";
+import { ConditionListingPrompt } from "./ConditionListingPrompt";
 import { ConditionReferencePrompt } from "./ConditionReferencePrompt";
 import { LinkInitiativePrompt } from "./LinkInitiativePrompt";
 import { PendingPrompts, PromptProps } from "./PendingPrompts";
-import { ShowDiceRollResultPrompt } from "./RollDicePrompt";
+import { DiceRollResultPrompt } from "./dice/RollResultsPrompt";
 import { SpellPrompt } from "./SpellPrompt";
+import { TagPromptComponent } from "./TagPrompt";
 
 type DismissiblePromptProps = PromptProps<Record<string, never>> & {
   onDismiss?: () => void;
@@ -57,6 +62,10 @@ function ReadDiceResult(prompt: HTMLFormElement) {
 }
 
 describe("PendingPrompts", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   test("adds the prompt-specific class name to the prompt form", () => {
     const rendered = RenderPrompts([
       [MockPrompt({ className: "prompt--custom" }), "custom-prompt"]
@@ -212,36 +221,105 @@ describe("PendingPrompts", () => {
         "combat-stats"
       ],
       [ConditionReferencePrompt("Prone")!, "condition-reference"],
+      [
+        ConditionListingPrompt(
+          CreateReferenceListing({
+            ...Condition.Default(),
+            Name: "Battle Weary",
+            Description: "The target's Speed is reduced."
+          })
+        ),
+        "condition-library-reference"
+      ],
       [SpellPrompt(spellListing), "spell-reference"]
     ]);
 
     expect(
       rendered.container.querySelectorAll("button[type='submit']")
     ).toHaveLength(0);
-    expect(rendered.getAllByRole("button", { name: "Close" })).toHaveLength(3);
+    expect(rendered.getAllByRole("button", { name: "Close" })).toHaveLength(4);
+    expect(rendered.getByText("The target's Speed is reduced.")).toBeTruthy();
+  });
+
+  test("updates tag suggestions when the Conditions library loads", () => {
+    const prompt = MockPrompt({
+      initialValues: { tagText: "" },
+      children: (
+        <TagPromptComponent
+          targetDisplayNames="Goblin"
+          combatantNamesById={{ goblin: "Goblin" }}
+          encounterIsActive={() => false}
+        />
+      )
+    });
+    const UpdateConditions = (props: { listings: Listing<Condition>[] }) => {
+      const libraries = React.useContext(LibrariesContext);
+      return (
+        <LibrariesContext.Provider
+          value={{
+            ...libraries,
+            Conditions: {
+              ...libraries.Conditions,
+              GetAllListings: () => props.listings
+            }
+          }}
+        >
+          <PendingPrompts
+            promptsAndIds={[[prompt, "tag"]]}
+            removePrompt={jest.fn()}
+          />
+        </LibrariesContext.Provider>
+      );
+    };
+
+    const tree = render(<UpdateConditions listings={[]} />);
+    const input = tree.getByRole("combobox");
+    fireEvent.input(input, { target: { value: "pron" } });
+    expect(tree.getByRole("option").textContent).toBe("Prone");
+
+    fireEvent.input(input, { target: { value: "battle" } });
+    expect(tree.queryByRole("option")).toBeNull();
+    tree.rerender(
+      <UpdateConditions
+        listings={[
+          CreateReferenceListing({
+            ...Condition.Default(),
+            Name: "Battle <Weary>"
+          })
+        ]}
+      />
+    );
+    expect(tree.getByRole("option").textContent).toBe("Battle <Weary>");
+
+    fireEvent.input(input, { target: { value: "gob" } });
+    expect(tree.getByRole("option").textContent).toBe("Goblin");
   });
 
   test("rerolls only the selected dice result prompt", () => {
+    const random = jest.spyOn(Math, "random");
+    const queueResult = (result: number, dieSize: number) =>
+      random.mockReturnValueOnce((result - 0.5) / dieSize);
+
+    queueResult(2, 6);
+    queueResult(2, 8);
+    queueResult(3, 8);
+    queueResult(4, 10);
+    queueResult(5, 10);
+    queueResult(6, 10);
+    queueResult(7, 8);
+    queueResult(8, 8);
+
     const rendered = RenderPrompts([
       [
-        ShowDiceRollResultPrompt(
-          new RollResult([2], 0, 6),
-          () => new RollResult([5], 0, 6)
-        ),
+        DiceRollResultPrompt(new DiceRoll(1, 6, 0), jest.fn()),
         "first-dice-result"
       ],
       [
-        ShowDiceRollResultPrompt(
-          new RollResult([2, 3], 1, 8),
-          () => new RollResult([7, 8], 1, 8)
-        ),
+        DiceRollResultPrompt(new DiceRoll(2, 8, 1), jest.fn()),
         "second-dice-result"
       ],
       [
-        ShowDiceRollResultPrompt(
-          new RollResult([4, 5, 6], -2, 10),
-          () => new RollResult([8, 9, 10], -2, 10)
-        ),
+        DiceRollResultPrompt(new DiceRoll(3, 10, -2), jest.fn()),
         "third-dice-result"
       ]
     ]);

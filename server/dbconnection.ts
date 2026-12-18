@@ -5,6 +5,7 @@ import { Listable, ListingMeta } from "../common/Listable";
 import { PersistentCharacter } from "../common/PersistentCharacter";
 import { SavedEncounter } from "../common/SavedEncounter";
 import { Spell } from "../common/Spell";
+import { ReferenceEntry } from "../common/ReferenceEntry";
 import { StatBlock } from "../common/StatBlock";
 import { AccountStatus, PendingPatreonConversion, User } from "./user";
 
@@ -80,6 +81,8 @@ async function upsertUserInternal(
         statblocks: {},
         persistentcharacters: {},
         spells: {},
+        conditions: {},
+        glossary: {},
         encounters: {},
         settings: {}
       }
@@ -316,6 +319,8 @@ export async function getAccount(
       user.persistentcharacters
     ),
     spells: getSpellListings(user.spells),
+    conditions: getReferenceListings(user.conditions ?? {}, "conditions"),
+    glossary: getReferenceListings(user.glossary ?? {}, "glossary"),
     encounters: getEncounterListings(user.encounters)
   };
 
@@ -349,6 +354,8 @@ export async function getFullAccount(
     statblocks: user.statblocks,
     persistentcharacters: user.persistentcharacters || {},
     spells: user.spells,
+    conditions: user.conditions ?? {},
+    glossary: user.glossary ?? {},
     encounters: user.encounters
   };
 
@@ -416,6 +423,21 @@ function getStatBlockListings(statBlocks: {
       LastUpdateMs: c.LastUpdateMs || 0
     };
   });
+}
+
+function getReferenceListings(
+  entries: Record<string, ReferenceEntry>,
+  route: "conditions" | "glossary"
+): ListingMeta[] {
+  return Object.values(entries).map(entry => ({
+    Id: entry.Id,
+    Name: entry.Name,
+    Path: entry.Path,
+    SearchHint: ReferenceEntry.GetSearchHint(entry),
+    FilterDimensions: ReferenceEntry.GetFilterDimensions(entry),
+    Link: `/my/${route}/${entry.Id}`,
+    LastUpdateMs: entry.LastUpdateMs || 0
+  }));
 }
 
 function getSpellListings(spells: { [key: string]: any }): ListingMeta[] {
@@ -508,6 +530,8 @@ export async function setSettings(
 export type EntityPath =
   | "statblocks"
   | "spells"
+  | "conditions"
+  | "glossary"
   | "encounters"
   | "persistentcharacters"
   | "playercharacters";

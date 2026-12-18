@@ -4,19 +4,19 @@ import { linkComponentToObservables } from "../../Combatant/linkComponentToObser
 import { LibrariesCommander } from "../../Commands/LibrariesCommander";
 import { Listing } from "../Listing";
 import { ListingGroup } from "../Components/BuildListingTree";
-import { LibraryReferencePane } from "./LibraryReferencePane";
+import { LibraryListingsPane } from "./LibraryListingsPane";
 import { ListingRow } from "../Components/ListingRow";
 import { Library } from "../useLibrary";
 
-export type EncounterLibraryReferencePaneProps = {
+export type EncounterLibraryPaneProps = {
   librariesCommander: LibrariesCommander;
   library: Library<SavedEncounter>;
 };
 
 type EncounterListing = Listing<SavedEncounter>;
 
-export class EncounterLibraryReferencePane extends React.Component<EncounterLibraryReferencePaneProps> {
-  constructor(props: EncounterLibraryReferencePaneProps) {
+export class EncounterLibraryPane extends React.Component<EncounterLibraryPaneProps> {
+  constructor(props: EncounterLibraryPaneProps) {
     super(props);
     linkComponentToObservables(this);
   }
@@ -24,7 +24,7 @@ export class EncounterLibraryReferencePane extends React.Component<EncounterLibr
   public render(): JSX.Element {
     const listings = this.props.library.GetAllListings();
     return (
-      <LibraryReferencePane
+      <LibraryListingsPane
         listings={listings}
         defaultItem={SavedEncounter.Default()}
         renderListingRow={this.renderListingRow}

@@ -1,0 +1,38 @@
+.c-reference-entry-details,
+.c-reference-entry-editor {
+  display: flex;
+  flex-direction: column;
+  gap: @small-spacer;
+  padding: @medium-spacer;
+}
+
+.c-overlay .c-reference-entry-details {
+  max-width: ~"min(300px, 100vw)";
+  flex-shrink: 1;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior-y: contain;
+
+  ul,
+  ol {
+    margin-inline-start: @medium-spacer;
+    padding-inline-start: @medium-spacer;
+    overflow: visible;
+    > li {
+      display: list-item;
+      overflow: visible;
+    }
+  }
+
+  ul > li {
+    list-style: disc outside;
+  }
+}
+
+.c-reference-entry-editor {
+  overflow-y: auto;
+
+  textarea {
+    resize: vertical;
+  }
+}

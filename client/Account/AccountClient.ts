@@ -4,6 +4,8 @@ import * as _ from "lodash";
 import * as retry from "retry";
 
 import { Listable } from "../../common/Listable";
+import { Condition } from "../../common/Condition";
+import { ReferenceEntry } from "../../common/ReferenceEntry";
 import { PersistentCharacter } from "../../common/PersistentCharacter";
 import { SavedEncounter } from "../../common/SavedEncounter";
 import { Settings } from "../../common/Settings";
@@ -83,6 +85,20 @@ export class AccountClient {
       ),
       saveEntitySet(
         await getUnsyncedItemsFromListings(
+          libraries.Conditions.GetAllListings()
+        ),
+        "conditions",
+        DEFAULT_BATCH_SIZE,
+        messageCallback
+      ),
+      saveEntitySet(
+        await getUnsyncedItemsFromListings(libraries.Glossary.GetAllListings()),
+        "glossary",
+        DEFAULT_BATCH_SIZE,
+        messageCallback
+      ),
+      saveEntitySet(
+        await getUnsyncedItemsFromListings(
           libraries.Encounters.GetAllListings()
         ),
         "encounters",
@@ -145,6 +161,22 @@ export class AccountClient {
 
   public DeleteSpell(spellId: string): Promise<any> {
     return deleteEntity(spellId, "spells");
+  }
+
+  public SaveCondition(condition: Condition): Promise<Condition> {
+    return saveEntity(condition, "conditions");
+  }
+
+  public DeleteCondition(conditionId: string): Promise<any> {
+    return deleteEntity(conditionId, "conditions");
+  }
+
+  public SaveGlossaryEntry(entry: ReferenceEntry): Promise<ReferenceEntry> {
+    return saveEntity(entry, "glossary");
+  }
+
+  public DeleteGlossaryEntry(entryId: string): Promise<void> {
+    return deleteEntity(entryId, "glossary");
   }
 
   private static SanitizeForId(str: string) {

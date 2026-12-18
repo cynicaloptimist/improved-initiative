@@ -7,8 +7,8 @@ import { Combatant } from "../Combatant/Combatant";
 import { CombatantDetails } from "../Combatant/CombatantDetails";
 import { CombatantViewModel } from "../Combatant/CombatantViewModel";
 import { MultipleCombatantDetails } from "../Combatant/MultipleCombatantDetails";
-import { Dice } from "../Rules/Dice";
-import { RollResult } from "../Rules/RollResult";
+import { DiceRoll } from "../Rules/Dice";
+import { rollExpression, toExpression } from "../Rules/DiceExpression";
 import { CurrentSettings } from "../Settings/Settings";
 import { TrackerViewModel } from "../TrackerViewModel";
 import { Metrics } from "../Utility/Metrics";
@@ -19,7 +19,7 @@ import { AcceptTagPrompt } from "../Prompts/AcceptTagPrompt";
 import { ApplyDamagePrompt } from "../Prompts/ApplyDamagePrompt";
 import { ApplyHealingPrompt } from "../Prompts/ApplyHealingPrompt";
 import { ConcentrationPrompt } from "../Prompts/ConcentrationPrompt";
-import { ShowDiceRollResultPrompt } from "../Prompts/RollDicePrompt";
+import { DiceRollResultPrompt } from "../Prompts/dice/RollResultsPrompt";
 import { TagPrompt } from "../Prompts/TagPrompt";
 import { UpdateNotesPrompt } from "../Prompts/UpdateNotesPrompt";
 import { ApplyTemporaryHPPrompt } from "../Prompts/ApplyTemporaryHPPrompt";
@@ -34,7 +34,7 @@ interface PendingLinkInitiative {
 
 export class CombatantCommander {
   private selectedCombatantIds = ko.observableArray<string>([]);
-  private latestRoll: RollResult;
+  private latestRoll: DiceRoll;
 
   constructor(private tracker: TrackerViewModel) {
     this.Commands = BuildCombatantCommandList(this);
@@ -340,18 +340,31 @@ export class CombatantCommander {
       targetCombatants = this.SelectedCombatants().map(c => c.Combatant);
     }
 
-    if (targetCombatants.length == 0) {
+    if (!this.PromptForTag(targetCombatants)) {
       return;
     }
+    return false;
+  };
 
+  public ApplyCondition = (conditionName: string): boolean =>
+    this.PromptForTag(
+      this.SelectedCombatants().map(combatant => combatant.Combatant),
+      conditionName
+    );
+
+  private PromptForTag(targetCombatants: Combatant[], conditionName?: string) {
+    if (!targetCombatants.length) {
+      return false;
+    }
     const prompt = TagPrompt(
       this.tracker.Encounter,
       targetCombatants,
-      this.tracker.EventLog.AddEvent
+      this.tracker.EventLog.AddEvent,
+      conditionName
     );
     this.tracker.PromptQueue.Add(prompt);
-    return false;
-  };
+    return true;
+  }
 
   public EditInitiative = () => {
     this.SelectedCombatants().forEach(c => c.EditInitiative());
@@ -367,10 +380,9 @@ export class CombatantCommander {
       .sort((a, b) => b - a)[0];
     const initiativeGroup = probablyUniqueString();
 
-    combatants.forEach(s => {
-      s.Combatant.Initiative(highestInitiative);
-      s.Combatant.InitiativeGroup(initiativeGroup);
-    });
+    // Move the selected combatants first so the roll cannot reach their old groups.
+    combatants.forEach(s => s.Combatant.InitiativeGroup(initiativeGroup));
+    combatants.forEach(s => s.Combatant.Initiative(highestInitiative));
     this.tracker.Encounter.CleanInitiativeGroups();
 
     this.tracker.Encounter.SortByInitiative();
@@ -510,25 +522,20 @@ export class CombatantCommander {
     this.tracker.PromptQueue.Add(prompt);
   };
 
-  private handleDiceRoll = (diceExpression: string): RollResult => {
-    const diceRoll = Dice.RollDiceExpression(diceExpression);
-    this.latestRoll = diceRoll;
-
+  private handleDiceRoll = (roll: DiceRoll): void => {
+    this.latestRoll = roll;
     Metrics.TrackEvent(Metrics.Event.DiceRolled, {
-      expression: diceExpression,
-      result: diceRoll.ResultString
+      expression: toExpression(roll),
+      result: roll.ToResultString()
     });
-
-    return diceRoll;
   };
 
-  public RollDice = (diceExpression: string) => {
-    const prompt = ShowDiceRollResultPrompt(
-      this.handleDiceRoll(diceExpression),
-      () => this.handleDiceRoll(diceExpression)
+  public RollDice = (expression: string) => {
+    const roll = rollExpression(expression);
+    this.handleDiceRoll(roll);
+    this.tracker.PromptQueue.Add(
+      DiceRollResultPrompt(roll, this.handleDiceRoll)
     );
-
-    this.tracker.PromptQueue.Add(prompt);
   };
 
   public Duplicate = () => {

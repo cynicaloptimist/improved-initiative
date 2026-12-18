@@ -65,6 +65,14 @@ export class AccountSyncSettings extends React.Component<
             this.getCounts(this.props.libraries.Spells.GetAllListings())
           )}
           {this.syncCount(
+            "Conditions",
+            this.getCounts(this.props.libraries.Conditions.GetAllListings())
+          )}
+          {this.syncCount(
+            "Glossary",
+            this.getCounts(this.props.libraries.Glossary.GetAllListings())
+          )}
+          {this.syncCount(
             "Encounters",
             this.getCounts(this.props.libraries.Encounters.GetAllListings())
           )}
@@ -179,6 +187,8 @@ export class AccountSyncSettings extends React.Component<
     const librariesStores = [
       [account.statblocks, Store.StatBlocks],
       [account.spells, Store.Spells],
+      [account.conditions, Store.Conditions],
+      [account.glossary, Store.Glossary],
       [account.persistentcharacters, Store.PersistentCharacters],
       [account.encounters, Store.SavedEncounters]
     ] as const;

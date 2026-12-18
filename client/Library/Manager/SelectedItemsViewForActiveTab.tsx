@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ReferenceEntry } from "../../../common/ReferenceEntry";
 import { PersistentCharacter } from "../../../common/PersistentCharacter";
 import { SavedEncounter } from "../../../common/SavedEncounter";
 import { Spell } from "../../../common/Spell";
@@ -7,7 +8,12 @@ import { StatBlockComponent } from "../../Components/StatBlock";
 import { TextEnricherContext } from "../../TextEnricher/TextEnricher";
 import { DifficultyCalculator } from "../../Widgets/DifficultyCalculator";
 import { SpellDetails } from "../Components/SpellDetails";
-import { GetDefaultForLibrary, LibraryType } from "../Libraries";
+import { ReferenceEntryDetails } from "../Components/ReferenceEntryDetails";
+import {
+  GetDefaultForLibrary,
+  IsReferenceEntryLibrary,
+  LibraryType
+} from "../Libraries";
 import { Listing } from "../Listing";
 import { SelectedItemsView } from "./SelectedItemsView";
 import { Selection } from "./useSelection";
@@ -87,6 +93,16 @@ export function SelectedItemsViewForActiveTab({
         renderListing={(listing: Spell) => {
           return <SpellDetails Spell={listing} />;
         }}
+      />
+    );
+  }
+  if (IsReferenceEntryLibrary(activeTab)) {
+    return (
+      <SelectedItemsView
+        {...partialViewProps}
+        renderListing={(entry: ReferenceEntry) => (
+          <ReferenceEntryDetails entry={entry} />
+        )}
       />
     );
   }

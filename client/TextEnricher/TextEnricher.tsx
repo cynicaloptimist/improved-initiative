@@ -6,19 +6,15 @@ import { NormalComponents } from "react-markdown/lib/complex-types";
 import { ReactMarkdown } from "react-markdown/lib/react-markdown";
 import * as ReactReplace from "react-string-replace-recursively";
 
+import { Condition } from "../../common/Condition";
 import { Spell } from "../../common/Spell";
-import {
-  concatenatedStringRegex,
-  toModifierString
-} from "../../common/Toolbox";
+import { toModifierString } from "../../common/Toolbox";
 import { Listing } from "../Library/Listing";
-import { Conditions2025 } from "../Rules/Conditions";
-import { Dice } from "../Rules/Dice";
+import { GetConditionNames } from "../Library/LoadReferenceConditions";
 
 import { IRules, DefaultRules } from "../Rules/Rules";
 import { BeanCounter, Counter } from "./Counter";
-
-const conditionsRegex = concatenatedStringRegex(_.keys(Conditions2025));
+import { GlobalDicePattern } from "../Rules/DiceExpression";
 
 interface ReplaceConfig {
   [name: string]: {
@@ -35,7 +31,8 @@ export class TextEnricher {
     private referenceCondition: (condition: string) => void,
     private getSpellListings: () => Listing<Spell>[],
     private getSpellsByNameRegex: () => RegExp,
-    private rules: IRules
+    private rules: IRules,
+    private getConditionListings: () => Listing<Condition>[] = () => []
   ) {}
 
   private referenceSpell = (spellName: string) => {
@@ -117,9 +114,16 @@ export class TextEnricher {
     originalText: string,
     updateTextSource?: (newText: string) => void
   ) {
+    const conditionPatterns = GetConditionNames(this.getConditionListings())
+      .sort((first, second) => second.length - first.length)
+      .map(name => {
+        const start = /^\w/.test(name) ? "\\b" : "";
+        const end = /\w$/.test(name) ? "\\b" : "";
+        return `${start}${_.escapeRegExp(name)}${end}`;
+      });
     const replaceConfig: ReplaceConfig = {
       diceExpression: {
-        pattern: Dice.GlobalDicePattern,
+        pattern: GlobalDicePattern,
         matcherFn: (rawText, processed, key) => (
           <span
             className="rollable"
@@ -143,7 +147,7 @@ export class TextEnricher {
         )
       },
       conditions: {
-        pattern: conditionsRegex,
+        pattern: new RegExp(`(${conditionPatterns.join("|")})`, "gi"),
         matcherFn: (rawText, processed, key) => (
           <span
             className="condition-reference"

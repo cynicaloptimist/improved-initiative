@@ -2,6 +2,7 @@ import { ObjectId } from "mongodb";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import axios from "axios";
 import { PersistentCharacter } from "../common/PersistentCharacter";
+import { Condition } from "../common/Condition";
 import { StatBlock } from "../common/StatBlock";
 import { probablyUniqueString } from "../common/Toolbox";
 import * as DB from "./dbconnection";
@@ -56,6 +57,8 @@ describe("User Accounts", () => {
     expect(user).not.toHaveProperty("playercharacters");
     expect(user?.statblocks).toHaveLength(0);
     expect(user?.spells).toHaveLength(0);
+    expect(user?.conditions).toHaveLength(0);
+    expect(user?.glossary).toHaveLength(0);
     expect(user?.persistentcharacters).toHaveLength(0);
   });
 
@@ -73,6 +76,36 @@ describe("User Accounts", () => {
     );
     expect(savedStatBlock).toEqual(statBlock);
   });
+
+  test.each(["conditions", "glossary"] as const)(
+    "syncs custom %s with account listings and backup",
+    async collection => {
+      const condition = {
+        ...Condition.Default(),
+        Name: "Dazed",
+        Description: "A custom condition."
+      };
+      await DB.saveEntity(collection, userId, condition);
+
+      const account = await DB.getAccount(userId);
+      expect(account?.[collection]).toEqual([
+        expect.objectContaining({
+          Id: condition.Id,
+          Name: "Dazed",
+          Link: `/my/${collection}/${condition.Id}`
+        })
+      ]);
+      expect(await DB.getEntity(collection, userId, condition.Id)).toEqual(
+        condition
+      );
+      expect((await DB.getFullAccount(userId))?.[collection]).toEqual({
+        [condition.Id]: condition
+      });
+
+      await DB.deleteEntity(collection, userId, condition.Id, () => {});
+      expect((await DB.getAccount(userId))?.[collection]).toEqual([]);
+    }
+  );
 
   test("Should store Google Analytics client id for user", async () => {
     const patreonId = probablyUniqueString();

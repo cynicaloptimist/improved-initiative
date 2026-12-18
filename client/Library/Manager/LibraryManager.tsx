@@ -1,19 +1,27 @@
 import * as React from "react";
 import { useState } from "react";
 import { Listable } from "../../../common/Listable";
+import { ReferenceEntry } from "../../../common/ReferenceEntry";
 import { PersistentCharacter } from "../../../common/PersistentCharacter";
 import { SavedEncounter } from "../../../common/SavedEncounter";
 import { Spell } from "../../../common/Spell";
 import { StatBlock } from "../../../common/StatBlock";
 import { LibrariesCommander } from "../../Commands/LibrariesCommander";
 import { Button } from "../../Components/Button";
-import { Tabs } from "../../Components/Tabs";
 import { VerticalResizer } from "../../Layout/VerticalResizer";
 import { BuildListingTree } from "../Components/BuildListingTree";
+import { ReferenceEntryEditor } from "../Components/ReferenceEntryEditor";
 import { LibraryFilter } from "../Components/LibraryFilter";
+import { LibraryTabs } from "../Components/LibraryTabs";
 import { PaneHeader } from "../Components/PaneHeader";
 import { FilterCache } from "../FilterCache";
-import { Libraries, LibraryFriendlyNames, LibraryType } from "../Libraries";
+import {
+  IsReferenceEntryLibrary,
+  Libraries,
+  LibraryType,
+  ReferenceEntryLibrary,
+  ReferenceEntryNames
+} from "../Libraries";
 import { Listing } from "../Listing";
 import { ActiveLibrary } from "./ActiveLibrary";
 import { EditorView } from "./EditorView";
@@ -39,16 +47,25 @@ export function LibraryManager(props: LibraryManagerProps): JSX.Element {
     StatBlocks: useSelection<Listing<StatBlock>>(),
     PersistentCharacters: useSelection<Listing<PersistentCharacter>>(),
     Encounters: useSelection<Listing<SavedEncounter>>(),
-    Spells: useSelection<Listing<Spell>>()
+    Spells: useSelection<Listing<Spell>>(),
+    Conditions: useSelection<Listing<ReferenceEntry>>(),
+    Glossary: useSelection<Listing<ReferenceEntry>>()
   };
   const selection = selectionsByTab[activeTab];
 
   const [editorTypeAndTarget, setEditorTypeAndTarget] = useState<
     [LibraryType, Listing<Listable>] | null
   >(null);
+  const [newReferenceEntry, setNewReferenceEntry] = useState<{
+    entry: ReferenceEntry;
+    libraryType: ReferenceEntryLibrary;
+  } | null>(null);
 
   const setEditorTarget = React.useCallback(
-    (target: Listing<Listable>) => setEditorTypeAndTarget([activeTab, target]),
+    (target: Listing<Listable>) => {
+      setNewReferenceEntry(null);
+      setEditorTypeAndTarget([activeTab, target]);
+    },
     [activeTab]
   );
 
@@ -68,13 +85,26 @@ export function LibraryManager(props: LibraryManagerProps): JSX.Element {
               />
             }
           />
-          <Tabs
-            optionNamesById={LibraryFriendlyNames}
-            selected={activeTab}
+          <LibraryTabs
+            activeTab={activeTab}
             onChoose={tab => setActiveTab(tab)}
           />
+          {IsReferenceEntryLibrary(activeTab) && (
+            <Button
+              text={`New ${ReferenceEntryNames[activeTab]}`}
+              fontAwesomeIcon="plus"
+              onClick={() => {
+                setEditorTypeAndTarget(null);
+                setNewReferenceEntry({
+                  entry: ReferenceEntry.Default(),
+                  libraryType: activeTab
+                });
+              }}
+            />
+          )}
           <LibraryManagerListings
             key={activeTab}
+            activeTab={activeTab}
             listings={ActiveLibrary(
               props.libraries,
               activeTab
@@ -92,6 +122,7 @@ export function LibraryManager(props: LibraryManagerProps): JSX.Element {
           style={{ width: centerColumnWidth }}
         >
           <SelectedItemsManager
+            key={activeTab}
             activeTab={activeTab}
             libraries={props.libraries}
             editListing={setEditorTarget}
@@ -103,6 +134,21 @@ export function LibraryManager(props: LibraryManagerProps): JSX.Element {
           }
         />
         <div className="c-library-manager__editor">
+          {newReferenceEntry && (
+            <ReferenceEntryEditor
+              key={newReferenceEntry.entry.Id}
+              entry={newReferenceEntry.entry}
+              libraryType={newReferenceEntry.libraryType}
+              title={`New ${
+                ReferenceEntryNames[newReferenceEntry.libraryType]
+              }`}
+              library={props.libraries[newReferenceEntry.libraryType]}
+              onSave={
+                props.libraries[newReferenceEntry.libraryType].SaveNewListing
+              }
+              onClose={() => setNewReferenceEntry(null)}
+            />
+          )}
           {editorTypeAndTarget && (
             <EditorView
               key={editorTypeAndTarget[1].Meta().Id}
@@ -118,6 +164,7 @@ export function LibraryManager(props: LibraryManagerProps): JSX.Element {
 }
 
 function LibraryManagerListings(props: {
+  activeTab: LibraryType;
   listings: Listing<Listable>[];
   setEditorTarget: (item: Listing<any>) => void;
 }) {
@@ -130,7 +177,14 @@ function LibraryManagerListings(props: {
   const filteredListings = filterCache.GetFilteredEntries(filter);
 
   const listingTree = BuildListingTree(
-    l => <LibraryManagerRow key={l.Meta().Id} listing={l} {...props} />,
+    listing => (
+      <LibraryManagerRow
+        key={listing.Meta().Id}
+        listing={listing}
+        libraryType={props.activeTab}
+        setEditorTarget={props.setEditorTarget}
+      />
+    ),
     { groupFn: l => ({ key: l.Meta().Path }) },
     filteredListings
   );

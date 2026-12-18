@@ -47,7 +47,7 @@ export const BuildEncounterCommandList = (
     }),
     new Command({
       id: "open-library",
-      description: "Library Reference Pane",
+      description: "Library Pane",
       actionBinding: c.ShowLibraries,
       fontAwesomeIcon: "book-medical"
     }),
