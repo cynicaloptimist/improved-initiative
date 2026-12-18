@@ -20,7 +20,7 @@ import {
 } from "../Importers/Open5eImporter";
 import { Settings } from "../../common/Settings";
 import { Listing } from "./Listing";
-import { LoadReferenceConditions } from "./LoadReferenceConditions";
+import { useReferenceConditions } from "./LoadReferenceConditions";
 import { CreateReferenceListing } from "./CreateReferenceListing";
 
 export type UpdatePersistentCharacter = (
@@ -174,9 +174,7 @@ export function useLibraries(
     getSearchHint: Condition.GetSearchHint,
     editById: true
   });
-  const [referenceConditions, setReferenceConditions] = React.useState<
-    Listing<Condition>[]
-  >([]);
+  const referenceConditions = useReferenceConditions();
   const customGlossary = useLibrary(Store.Glossary, "glossary", {
     createEmptyListing: ReferenceEntry.Default,
     accountSave: accountClient.SaveGlossaryEntry,
@@ -217,11 +215,6 @@ export function useLibraries(
 
   React.useEffect(() => {
     let active = true;
-    LoadReferenceConditions().then(conditions => {
-      if (active) {
-        setReferenceConditions(conditions);
-      }
-    });
     loadReferenceGlossary().then(entries => {
       if (active) {
         setReferenceGlossary(entries);

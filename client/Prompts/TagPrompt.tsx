@@ -8,7 +8,8 @@ import { EndOfTurn, StartOfTurn, Tag } from "../Combatant/Tag";
 import { linkComponentToObservables } from "../Combatant/linkComponentToObservables";
 import { Button, SubmitButton } from "../Components/Button";
 import { Encounter } from "../Encounter/Encounter";
-import { Conditions2025 } from "../Rules/Conditions";
+import { LibrariesContext } from "../Library/Libraries";
+import { GetConditionNames } from "../Library/LoadReferenceConditions";
 import { EnumToggle } from "../StatBlockEditor/EnumToggle";
 import { AutocompleteTextInput } from "../StatBlockEditor/components/AutocompleteTextInput";
 import { Metrics } from "../Utility/Metrics";
@@ -19,6 +20,7 @@ interface TagPromptProps {
   combatantNamesById: { [id: string]: string };
   encounterIsActive: () => boolean;
   conditionName?: string;
+  conditionNames?: string[];
 }
 
 interface TagPromptState {
@@ -29,6 +31,9 @@ export class TagPromptComponent extends React.Component<
   TagPromptProps,
   TagPromptState
 > {
+  public static contextType = LibrariesContext;
+  public context: React.ContextType<typeof LibrariesContext>;
+
   constructor(props) {
     super(props);
     this.state = {
@@ -39,7 +44,10 @@ export class TagPromptComponent extends React.Component<
 
   public render() {
     const encounterIsActive = this.props.encounterIsActive();
-    const autoCompleteOptions = _.keys(Conditions2025).concat(
+    const conditionNames =
+      this.props.conditionNames ??
+      GetConditionNames(this.context.Conditions.GetAllListings());
+    const autoCompleteOptions = conditionNames.concat(
       _.values(this.props.combatantNamesById)
     );
     return (

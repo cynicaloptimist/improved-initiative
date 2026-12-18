@@ -3,44 +3,25 @@ import * as React from "react";
 import { TagState } from "../../../common/CombatantState";
 import { PlayerViewCombatantState } from "../../../common/PlayerViewCombatantState";
 import { EndOfTurn, StartOfTurn } from "../../Combatant/Tag";
+import {
+  GetConditionNames,
+  useReferenceConditions
+} from "../../Library/LoadReferenceConditions";
 import { TagModel, TagPromptComponent } from "../../Prompts/TagPrompt";
 
-export class TagSuggestor extends React.Component<TagSuggestorProps> {
-  public render() {
-    return (
-      <Formik
-        initialValues={{
-          tagText: "",
-          tagTimingId: this.props.activeCombatantId,
-          tagTiming: StartOfTurn
-        }}
-        onSubmit={model => {
-          this.applyTag(model);
-        }}
-      >
-        {(props: FormikProps<any>) => (
-          <form className="tag-suggestion" onSubmit={props.handleSubmit}>
-            <TagPromptComponent
-              targetDisplayNames={this.props.targetCombatant.Name}
-              combatantNamesById={this.props.combatantNamesById}
-              encounterIsActive={() => this.props.activeCombatantId != null}
-            />
-          </form>
-        )}
-      </Formik>
-    );
-  }
+export function TagSuggestor(props: TagSuggestorProps) {
+  const referenceConditions = useReferenceConditions();
 
-  private applyTag = (model: TagModel) => {
+  const applyTag = (model: TagModel) => {
     if (model.tagText.length == 0) {
-      return true;
+      return;
     }
 
     if (model.tagDuration) {
       // If tag is set to expire at the end of the current combatant's turn in one round,
       // we need to add a grace round so it doesn't end immediately at the end of this turn.
       const timingKeyedCombatantIsActive =
-        model.tagTimingId == this.props.activeCombatantId;
+        model.tagTimingId == props.activeCombatantId;
       const durationGraceRound =
         timingKeyedCombatantIsActive && model.tagTiming == EndOfTurn ? 1 : 0;
 
@@ -51,8 +32,7 @@ export class TagSuggestor extends React.Component<TagSuggestorProps> {
         DurationTiming: model.tagTiming
       };
 
-      this.props.onApply(tagState);
-      return true;
+      props.onApply(tagState);
     } else {
       const tagState: TagState = {
         Text: model.tagText,
@@ -60,10 +40,33 @@ export class TagSuggestor extends React.Component<TagSuggestorProps> {
         DurationRemaining: 0,
         DurationTiming: null
       };
-      this.props.onApply(tagState);
-      return true;
+      props.onApply(tagState);
     }
   };
+
+  return (
+    <Formik<TagModel>
+      initialValues={{
+        tagText: "",
+        tagTimingId: props.activeCombatantId,
+        tagTiming: StartOfTurn,
+        useDuration: false,
+        tagHidden: false
+      }}
+      onSubmit={applyTag}
+    >
+      {(form: FormikProps<TagModel>) => (
+        <form className="tag-suggestion" onSubmit={form.handleSubmit}>
+          <TagPromptComponent
+            targetDisplayNames={props.targetCombatant.Name}
+            combatantNamesById={props.combatantNamesById}
+            encounterIsActive={() => props.activeCombatantId != null}
+            conditionNames={GetConditionNames(referenceConditions)}
+          />
+        </form>
+      )}
+    </Formik>
+  );
 }
 
 export type ApplyTagCallback = (tagState: TagState) => void;

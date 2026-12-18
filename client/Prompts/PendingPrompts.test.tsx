@@ -1,7 +1,10 @@
 import { fireEvent, render, waitFor, within } from "@testing-library/react";
 import * as React from "react";
 
+import { Condition } from "../../common/Condition";
 import { Spell } from "../../common/Spell";
+import { CreateReferenceListing } from "../Library/CreateReferenceListing";
+import { LibrariesContext } from "../Library/Libraries";
 import { Listing } from "../Library/Listing";
 import { DiceRoll } from "../Rules/Dice";
 import { CombatStatsPrompt } from "./CombatStatsPrompt";
@@ -10,6 +13,7 @@ import { LinkInitiativePrompt } from "./LinkInitiativePrompt";
 import { PendingPrompts, PromptProps } from "./PendingPrompts";
 import { DiceRollResultPrompt } from "./dice/RollResultsPrompt";
 import { SpellPrompt } from "./SpellPrompt";
+import { TagPromptComponent } from "./TagPrompt";
 
 type DismissiblePromptProps = PromptProps<Record<string, never>> & {
   onDismiss?: () => void;
@@ -223,6 +227,60 @@ describe("PendingPrompts", () => {
       rendered.container.querySelectorAll("button[type='submit']")
     ).toHaveLength(0);
     expect(rendered.getAllByRole("button", { name: "Close" })).toHaveLength(3);
+  });
+
+  test("updates tag suggestions when the Conditions library loads", () => {
+    const prompt = MockPrompt({
+      initialValues: { tagText: "" },
+      children: (
+        <TagPromptComponent
+          targetDisplayNames="Goblin"
+          combatantNamesById={{ goblin: "Goblin" }}
+          encounterIsActive={() => false}
+        />
+      )
+    });
+    const UpdateConditions = (props: { listings: Listing<Condition>[] }) => {
+      const libraries = React.useContext(LibrariesContext);
+      return (
+        <LibrariesContext.Provider
+          value={{
+            ...libraries,
+            Conditions: {
+              ...libraries.Conditions,
+              GetAllListings: () => props.listings
+            }
+          }}
+        >
+          <PendingPrompts
+            promptsAndIds={[[prompt, "tag"]]}
+            removePrompt={jest.fn()}
+          />
+        </LibrariesContext.Provider>
+      );
+    };
+
+    const tree = render(<UpdateConditions listings={[]} />);
+    const input = tree.getByRole("combobox");
+    fireEvent.input(input, { target: { value: "pron" } });
+    expect(tree.getByRole("option").textContent).toBe("Prone");
+
+    fireEvent.input(input, { target: { value: "battle" } });
+    expect(tree.queryByRole("option")).toBeNull();
+    tree.rerender(
+      <UpdateConditions
+        listings={[
+          CreateReferenceListing({
+            ...Condition.Default(),
+            Name: "Battle <Weary>"
+          })
+        ]}
+      />
+    );
+    expect(tree.getByRole("option").textContent).toBe("Battle <Weary>");
+
+    fireEvent.input(input, { target: { value: "gob" } });
+    expect(tree.getByRole("option").textContent).toBe("Goblin");
   });
 
   test("rerolls only the selected dice result prompt", () => {
