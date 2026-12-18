@@ -19,8 +19,8 @@ interface TagPromptProps {
   targetDisplayNames: string;
   combatantNamesById: { [id: string]: string };
   encounterIsActive: () => boolean;
-  conditionName?: string;
-  conditionNames?: string[];
+  initialConditionName?: string;
+  availableConditionNames?: string[];
 }
 
 interface TagPromptState {
@@ -45,7 +45,7 @@ export class TagPromptComponent extends React.Component<
   public render() {
     const encounterIsActive = this.props.encounterIsActive();
     const conditionNames =
-      this.props.conditionNames ??
+      this.props.availableConditionNames ??
       GetConditionNames(this.context.Conditions.GetAllListings());
     const autoCompleteOptions = conditionNames.concat(
       _.values(this.props.combatantNamesById)
@@ -54,9 +54,9 @@ export class TagPromptComponent extends React.Component<
       <>
         <div className="add-tag">
           <div>
-            {this.props.conditionName ? (
+            {this.props.initialConditionName ? (
               <span className="add-tag__label">
-                Apply {this.props.conditionName} to{" "}
+                Apply {this.props.initialConditionName} to{" "}
                 {this.props.targetDisplayNames}
               </span>
             ) : (
@@ -109,7 +109,7 @@ export class TagPromptComponent extends React.Component<
             this.renderAdvancedFields(encounterIsActive)}
         </div>
         <SubmitButton
-          text={this.props.conditionName ? "Apply Condition" : undefined}
+          text={this.props.initialConditionName ? "Apply Condition" : undefined}
         />
       </>
     );
@@ -169,7 +169,7 @@ export function TagPrompt(
   encounter: Encounter,
   targetCombatants: Combatant[],
   logEvent: (message: string) => void,
-  conditionName?: string
+  initialConditionName?: string
 ): PromptProps<TagModel> {
   const activeCombatantId = encounter.EncounterFlow.ActiveCombatant()
     ? encounter.EncounterFlow.ActiveCombatant().Id
@@ -179,7 +179,7 @@ export function TagPrompt(
 
   return {
     initialValues: {
-      tagText: conditionName || "",
+      tagText: initialConditionName || "",
       tagTimingId: activeCombatantId,
       tagTiming: StartOfTurn,
       tagDuration: 1,
@@ -188,7 +188,7 @@ export function TagPrompt(
     },
     children: (
       <TagPromptComponent
-        conditionName={conditionName}
+        initialConditionName={initialConditionName}
         combatantNamesById={combatantNamesById}
         targetDisplayNames={targetCombatants
           .map(t => t.DisplayName())
@@ -251,6 +251,6 @@ export function TagPrompt(
 
       return true;
     },
-    autoFocusSelector: conditionName ? 'button[type="submit"]' : "input"
+    autoFocusSelector: initialConditionName ? 'button[type="submit"]' : "input"
   };
 }

@@ -61,7 +61,7 @@ export function TagSuggestor(props: TagSuggestorProps) {
             targetDisplayNames={props.targetCombatant.Name}
             combatantNamesById={props.combatantNamesById}
             encounterIsActive={() => props.activeCombatantId != null}
-            conditionNames={GetConditionNames(referenceConditions)}
+            availableConditionNames={GetConditionNames(referenceConditions)}
           />
         </form>
       )}
