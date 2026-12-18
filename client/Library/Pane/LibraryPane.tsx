@@ -128,8 +128,8 @@ function LibraryHeader(props: { selectedLibrary: LibraryType }) {
     StatBlocks: "Add Combatants",
     PersistentCharacters: "Add Combatants",
     Encounters: "Load Encounters",
-    Spells: "Reference Spells",
-    Conditions: "Reference Conditions",
+    Spells: "Spells",
+    Conditions: "Conditions",
     Glossary: "Glossary"
   };
 
