@@ -100,6 +100,45 @@ describe("CombatantCommander", () => {
     );
   });
 
+  test("relinking a combatant preserves the initiative of unselected former group members", () => {
+    for (const [Name, initiative] of [
+      ["Fighter", 6],
+      ["Cleric", 6],
+      ["Scout", 11],
+      ["Dragon", 16]
+    ] as const) {
+      const combatant = addCombatantFromStatBlock(encounter, {
+        ...StatBlock.Default(),
+        Name
+      });
+      combatant.Initiative(initiative);
+    }
+
+    const [fighter, cleric, , dragon] = trackerViewModel.CombatantViewModels();
+    combatantCommander.Select(fighter);
+    combatantCommander.Select(cleric, true);
+    combatantCommander.LinkInitiative();
+
+    combatantCommander.Select(fighter);
+    combatantCommander.Select(dragon, true);
+    combatantCommander.LinkInitiative();
+
+    const newGroup = fighter.Combatant.InitiativeGroup();
+    expect(newGroup).toBeTruthy();
+    expect(dragon.Combatant.InitiativeGroup()).toBe(newGroup);
+    expect(cleric.Combatant.InitiativeGroup()).toBeNull();
+
+    const initiativeOrder = encounter
+      .Combatants()
+      .map(c => [c.DisplayName(), c.Initiative()]);
+    expect(initiativeOrder).toEqual([
+      ["Dragon", 16],
+      ["Fighter", 16],
+      ["Scout", 11],
+      ["Cleric", 6]
+    ]);
+  });
+
   test("rerolls the original dice expression", () => {
     const trackEvent = jest.spyOn(Metrics, "TrackEvent").mockImplementation();
     const random = jest

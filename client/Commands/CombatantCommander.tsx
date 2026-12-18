@@ -380,10 +380,9 @@ export class CombatantCommander {
       .sort((a, b) => b - a)[0];
     const initiativeGroup = probablyUniqueString();
 
-    combatants.forEach(s => {
-      s.Combatant.Initiative(highestInitiative);
-      s.Combatant.InitiativeGroup(initiativeGroup);
-    });
+    // Move the selected combatants first so the roll cannot reach their old groups.
+    combatants.forEach(s => s.Combatant.InitiativeGroup(initiativeGroup));
+    combatants.forEach(s => s.Combatant.Initiative(highestInitiative));
     this.tracker.Encounter.CleanInitiativeGroups();
 
     this.tracker.Encounter.SortByInitiative();
