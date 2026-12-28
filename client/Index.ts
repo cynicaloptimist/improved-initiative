@@ -1,21 +1,18 @@
-import * as ko from "knockout";
 import * as React from "react";
 import * as SocketIOClient from "socket.io-client";
 
 import { env, LoadEnvironment } from "./Environment";
-import { LauncherViewModel } from "./LauncherViewModel";
+import { InitializeLandingPage, LandingStart } from "./Landing";
 import { ReactPlayerView } from "./PlayerView/ReactPlayerView";
 import { render as renderReact } from "react-dom";
 import { InitializeSettings, CurrentSettings } from "./Settings/Settings";
 import { TrackerViewModel } from "./TrackerViewModel";
-import { RegisterBindingHandlers } from "./Utility/CustomBindingHandlers";
 import { LegacySynchronousLocalStore } from "./Utility/LegacySynchronousLocalStore";
 import { App } from "./App";
 import { Metrics } from "./Utility/Metrics";
 
 window.onload = async () => {
   LoadEnvironment();
-  RegisterBindingHandlers();
   InitializeSettings();
   if (document.getElementById("tracker")) {
     await LegacySynchronousLocalStore.MigrateItemsToStore();
@@ -59,8 +56,12 @@ window.onload = async () => {
   }
 
   if (document.getElementById("landing")) {
-    const launcherViewModel = new LauncherViewModel();
-    ko.applyBindings(launcherViewModel, document.body);
+    InitializeLandingPage();
+    const container = document.getElementById("landing-start__container");
+    if (!container) {
+      throw "#landing-start__container not found";
+    }
+    renderReact(React.createElement(LandingStart), container);
   }
 
   const loadingSplash = document.querySelector<HTMLElement>(".loading-splash");
