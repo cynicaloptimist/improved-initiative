@@ -7,14 +7,12 @@ import { ReactPlayerView } from "./PlayerView/ReactPlayerView";
 import { render as renderReact } from "react-dom";
 import { InitializeSettings, CurrentSettings } from "./Settings/Settings";
 import { TrackerViewModel } from "./TrackerViewModel";
-import { RegisterBindingHandlers } from "./Utility/CustomBindingHandlers";
 import { LegacySynchronousLocalStore } from "./Utility/LegacySynchronousLocalStore";
 import { App } from "./App";
 import { Metrics } from "./Utility/Metrics";
 
 window.onload = async () => {
   LoadEnvironment();
-  RegisterBindingHandlers();
   InitializeSettings();
   if (document.getElementById("tracker")) {
     await LegacySynchronousLocalStore.MigrateItemsToStore();
